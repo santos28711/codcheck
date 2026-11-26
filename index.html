@@ -2,8 +2,16 @@
 <html lang="th" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flash COD" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Flash COD Reconcile — ระบบกระทบยอดเงิน COD Flash Express</title>
 
   <!-- Fonts: IBM Plex Sans Thai + IBM Plex Mono -->
@@ -130,6 +138,8 @@
     .input { background: #0B111C; border: 1px solid var(--line); color: #E5E7EB; border-radius: 10px; outline: none; transition: all .15s ease; }
     .input::placeholder { color: #5B6678; }
     .input:focus { border-color: rgba(99,102,241,.7); box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
+    input[type="date"] { color-scheme: dark; }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
 
     /* Tables */
     .tbl th { font-weight: 500; color: #7C8799; font-size: 12px; letter-spacing: .01em; }
@@ -163,8 +173,9 @@
     <header class="sticky top-0 z-40 border-b border-ink-800 bg-ink-950/80 backdrop-blur-xl">
       <div class="max-w-[1400px] mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand to-cyanx flex items-center justify-center shadow-[0_0_24px_-4px_rgba(99,102,241,.7)] shrink-0">
-            <i data-lucide="zap" class="w-[18px] h-[18px] text-white"></i>
+          <div class="w-9 h-9 rounded-xl overflow-hidden ring-1 ring-white/15 shadow-[0_0_24px_-4px_rgba(99,102,241,.7)] shrink-0 bg-ink-900">
+            <img src="./icon-192.png" alt="Flash COD" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+            <div class="hidden w-full h-full bg-gradient-to-br from-brand to-cyanx items-center justify-center"><i data-lucide="zap" class="w-[18px] h-[18px] text-white"></i></div>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
@@ -185,6 +196,9 @@
             <span class="text-ink-700">|</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-violetx"></span>ตีกลับ <strong id="topReturnCount" class="tnum text-slate-200">0</strong></span>
           </div>
+          <button id="btnInstallApp" type="button" class="hidden btn btn-ghost text-xs sm:text-sm px-3 py-2 border-brand/40 text-indigo-200 hover:bg-brand/15" title="ติดตั้งเป็นแอปเต็มจอบนหน้าจอหลัก">
+            <i data-lucide="smartphone" class="w-4 h-4"></i><span class="hidden sm:inline">ติดตั้งแอป</span>
+          </button>
           <button id="btnTopSync" type="button" class="btn btn-mint text-xs sm:text-sm px-3 py-2" title="ซิงก์ข้อมูลล่าสุดจาก Gmail / Google Drive">
             <i id="topSyncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i><span class="hidden sm:inline">ซิงก์เมล</span>
           </button>
@@ -540,6 +554,36 @@
             <div id="dashMeta" class="flex flex-wrap gap-2 text-[11px] text-slate-400"></div>
           </div>
 
+          <!-- Dashboard Date Range Filter -->
+          <div class="card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 text-xs text-slate-400 mr-1">
+                <i data-lucide="calendar-range" class="w-4 h-4 text-brand-soft"></i>ช่วงเวลา:
+              </span>
+              <div id="dashPresetBtns" class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-ink-950/70 border border-ink-800 text-xs">
+                <button type="button" data-dash-preset="all" class="seg px-3 py-1.5 rounded-lg cursor-pointer" data-active="true">ทั้งหมด</button>
+                <button type="button" data-dash-preset="3d" class="seg px-3 py-1.5 rounded-lg cursor-pointer">3 วัน</button>
+                <button type="button" data-dash-preset="7d" class="seg px-3 py-1.5 rounded-lg cursor-pointer">7 วัน</button>
+                <button type="button" data-dash-preset="30d" class="seg px-3 py-1.5 rounded-lg cursor-pointer">1 เดือน</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial">
+                <span class="text-slate-500 shrink-0">จาก</span>
+                <input type="date" id="dashDateFrom" class="input px-2.5 py-1.5 text-xs tnum w-full sm:w-auto" />
+              </div>
+              <span class="text-slate-600">–</span>
+              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial">
+                <span class="text-slate-500 shrink-0">ถึง</span>
+                <input type="date" id="dashDateTo" class="input px-2.5 py-1.5 text-xs tnum w-full sm:w-auto" />
+              </div>
+              <button id="btnClearDashDate" type="button" class="hidden btn btn-ghost px-2.5 py-1.5 text-xs text-slate-400 hover:text-white" title="ล้างช่วงวันที่">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>ล้าง
+              </button>
+            </div>
+          </div>
+
           <!-- KPI grid (Primary 4) -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
@@ -867,8 +911,8 @@
   </div>
 
   <!-- ================= BOTTOM TAB BAR ================= -->
-  <nav aria-label="เมนูหลัก" class="fixed bottom-0 inset-x-0 z-50 border-t border-ink-800/90 bg-ink-950/90 backdrop-blur-xl shadow-[0_-10px_30px_-10px_rgba(0,0,0,0.8)]">
-    <div class="max-w-xl mx-auto px-2 py-2 grid grid-cols-4 gap-1.5">
+  <nav aria-label="เมนูหลัก" class="fixed bottom-0 inset-x-0 z-50 border-t border-ink-800/90 bg-ink-950/90 backdrop-blur-xl shadow-[0_-10px_30px_-10px_rgba(0,0,0,0.8)] safe-bottom">
+    <div class="max-w-xl mx-auto px-2 pt-2 grid grid-cols-4 gap-1.5">
       <button type="button" data-tab="upload" class="bottom-nav-item relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium cursor-pointer">
         <i data-lucide="upload-cloud" class="nav-icon w-[18px] h-[18px]"></i>
         <span>นำเข้าไฟล์</span>
@@ -938,6 +982,14 @@
 
       allItems: [],
       dailySummary: [],
+      dashItems: [],
+      dashDailySummary: [],
+      dashDateFrom: '',
+      dashDateTo: '',
+      dashPreset: 'all',
+      overallPendingBoxes: 0,
+      overallPendingAmount: 0,
+      overallPct: 0,
       filteredItems: [],
       kpi: {},
       aging: { a: { count: 0, amount: 0 }, b: { count: 0, amount: 0 }, c: { count: 0, amount: 0 }, na: { count: 0, amount: 0 } },
@@ -2138,6 +2190,7 @@
 
     function renderAll() {
       togglePanelEmptyStates();
+      buildDashboardData();
       computeKPIs();
       renderKPIs();
       renderDailyTable();
@@ -2271,7 +2324,7 @@
       document.querySelectorAll('[data-badge="upload"]').forEach(b => {
         b.textContent = files; b.classList.toggle('hidden', files === 0);
       });
-      const pending = state.kpi.pendingBoxes || 0;
+      const pending = state.overallPendingBoxes || 0;
       document.querySelectorAll('[data-badge="recon"]').forEach(b => {
         b.textContent = formatInt(pending); b.classList.toggle('hidden', pending === 0);
       });
@@ -2287,7 +2340,7 @@
         banner.classList.remove('glow-amber'); banner.classList.add('glow-mint');
         $('readyIconWrap').className = 'w-10 h-10 rounded-xl bg-mint/10 ring-1 ring-mint/25 text-mint flex items-center justify-center shrink-0';
         $('readyTitle').textContent = 'จับคู่ข้อมูลเรียบร้อย';
-        $('readyText').textContent = `ตรวจแล้ว ${formatInt(state.allItems.length)} รายการ · เงินเข้า ${k.pct}% · ค้างรับ ${formatInt(k.pendingBoxes)} กล่อง (${formatCurrency(k.pendingAmount)})`;
+        $('readyText').textContent = `ตรวจแล้ว ${formatInt(state.allItems.length)} รายการ · เงินเข้า ${state.overallPct}% · ค้างรับ ${formatInt(state.overallPendingBoxes)} กล่อง (${formatCurrency(state.overallPendingAmount)})`;
       } else if (hasP) {
         banner.classList.remove('glow-mint'); banner.classList.add('glow-amber');
         $('readyIconWrap').className = 'w-10 h-10 rounded-xl bg-amber-400/10 ring-1 ring-amber-400/25 text-amber-300 flex items-center justify-center shrink-0';
@@ -2309,6 +2362,88 @@
     // ==========================================================================
     // KPIs
     // ==========================================================================
+    function getLocalTodayKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function buildDashboardData() {
+      const from = state.dashDateFrom || '';
+      const to = state.dashDateTo || '';
+
+      if (!from && !to) {
+        state.dashItems = state.allItems;
+      } else {
+        state.dashItems = state.allItems.filter(it => {
+          const dk = it.pickupDate || it.destDate || '';
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return false;
+          if (from && dk < from) return false;
+          if (to && dk > to) return false;
+          return true;
+        });
+      }
+
+      const map = new Map();
+      for (const item of state.dashItems) {
+        const dateKey = item.pickupDate || item.destDate || 'ไม่ระบุวันที่';
+        if (!map.has(dateKey)) {
+          map.set(dateKey, {
+            dateKey, totalBoxes: 0, matchedBoxes: 0, pendingBoxes: 0, returnedBoxes: 0,
+            mismatchBoxes: 0, extraBoxes: 0, expectedCod: 0, receivedCod: 0, pendingCod: 0, returnedCod: 0
+          });
+        }
+        const d = map.get(dateKey);
+        if (item.status === 'extra') { d.extraBoxes++; d.receivedCod += item.actualCod; }
+        else if (item.status === 'returned') { d.returnedBoxes++; d.returnedCod += item.expectedCod; }
+        else {
+          d.totalBoxes++;
+          d.expectedCod += item.expectedCod;
+          if (item.status === 'matched') { d.matchedBoxes++; d.receivedCod += item.actualCod; }
+          else if (item.status === 'pending') { d.pendingBoxes++; d.pendingCod += item.expectedCod; }
+          else if (item.status === 'mismatch') { d.mismatchBoxes++; d.receivedCod += item.actualCod; }
+        }
+      }
+      state.dashDailySummary = Array.from(map.values()).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      updateDashFilterUI();
+    }
+
+    function updateDashFilterUI() {
+      document.querySelectorAll('#dashPresetBtns [data-dash-preset]').forEach(btn => {
+        btn.dataset.active = String(btn.dataset.dashPreset === state.dashPreset);
+      });
+      if ($('dashDateFrom') && $('dashDateFrom').value !== state.dashDateFrom) $('dashDateFrom').value = state.dashDateFrom;
+      if ($('dashDateTo') && $('dashDateTo').value !== state.dashDateTo) $('dashDateTo').value = state.dashDateTo;
+      if ($('btnClearDashDate')) $('btnClearDashDate').classList.toggle('hidden', !(state.dashDateFrom || state.dashDateTo));
+    }
+
+    function applyDashPreset(preset) {
+      state.dashPreset = preset;
+      if (preset === 'all') {
+        state.dashDateFrom = '';
+        state.dashDateTo = '';
+      } else if (preset === '3d') {
+        state.dashDateFrom = getLocalTodayKey(2);
+        state.dashDateTo = getLocalTodayKey(0);
+      } else if (preset === '7d') {
+        state.dashDateFrom = getLocalTodayKey(6);
+        state.dashDateTo = getLocalTodayKey(0);
+      } else if (preset === '30d') {
+        state.dashDateFrom = getLocalTodayKey(29);
+        state.dashDateTo = getLocalTodayKey(0);
+      }
+      renderDashboardSection();
+    }
+
+    function renderDashboardSection() {
+      buildDashboardData();
+      computeKPIs();
+      renderKPIs();
+      renderOldestPending();
+      if (state.activeTab === 'dashboard') renderCharts();
+      refreshIcons();
+    }
+
     function computeKPIs() {
       const k = {
         grossBoxes: 0, grossCod: 0,
@@ -2323,7 +2458,18 @@
       };
       const aging = { a: { count: 0, amount: 0 }, b: { count: 0, amount: 0 }, c: { count: 0, amount: 0 }, na: { count: 0, amount: 0 } };
 
+      // คำนวณยอดรวมทั้งหมดสำหรับแถบนำทางและปุ่มส่งออก
+      let ovPendingBoxes = 0, ovPendingAmount = 0, ovTotalBoxes = 0, ovMatchedBoxes = 0;
       for (const it of state.allItems) {
+        if (it.status !== 'extra' && it.status !== 'returned') ovTotalBoxes++;
+        if (it.status === 'matched') ovMatchedBoxes++;
+        if (it.status === 'pending') { ovPendingBoxes++; ovPendingAmount += it.expectedCod; }
+      }
+      state.overallPendingBoxes = ovPendingBoxes;
+      state.overallPendingAmount = ovPendingAmount;
+      state.overallPct = ovTotalBoxes > 0 ? Math.round((ovMatchedBoxes / ovTotalBoxes) * 1000) / 10 : 0;
+
+      for (const it of state.dashItems) {
         if (it.status !== 'extra') {
           k.totalCharge += it.totalCharge;
         }
@@ -2406,7 +2552,7 @@
       $('kpiNetCod').textContent = formatCurrency(k.netCod);
       $('kpiExtraBoxes').textContent = formatInt(k.extraBoxes);
       $('kpiExtraAmount').textContent = formatCurrency(k.extraAmount);
-      $('exportPendingCount').textContent = formatInt(k.pendingBoxes);
+      $('exportPendingCount').textContent = formatInt(state.overallPendingBoxes);
 
       $('dashHeadline').textContent = hasPickup
         ? `เงินเข้าแล้ว ${k.pct}% · ยอดรับ COD รวม ${formatCurrency(k.totalReceivedAmount)}` + (k.returnedBoxes > 0 ? ` (หักตีกลับ ${formatInt(k.returnedBoxes)} กล่อง)` : '')
@@ -2414,12 +2560,16 @@
             ? `ยอดรับ COD รวม ${formatCurrency(k.totalReceivedAmount)} (${formatInt(k.totalReceivedBoxes)} กล่อง)`
             : (k.returnedBoxes > 0 ? `พบพัสดุตีกลับ ${formatInt(k.returnedBoxes)} กล่อง` : '—'));
 
-      const dates = state.dailySummary.map(d => d.dateKey).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+      const dates = state.dashDailySummary.map(d => d.dateKey).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
       const chip = (icon, text) => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-ink-800 bg-ink-900/60"><i data-lucide="${icon}" class="w-3.5 h-3.5 text-slate-500"></i>${text}</span>`;
       const meta = [];
-      if (dates.length) meta.push(chip('calendar', `วันที่ ${formatDisplayDate(dates[0])}${dates.length > 1 ? ' – ' + formatDisplayDate(dates[dates.length - 1]) : ''}`));
+      if (state.dashDateFrom || state.dashDateTo) {
+        meta.push(chip('calendar-range', `กรอง: ${state.dashDateFrom ? formatDisplayDate(state.dashDateFrom) : 'เริ่มต้น'} – ${state.dashDateTo ? formatDisplayDate(state.dashDateTo) : 'ล่าสุด'}`));
+      } else if (dates.length) {
+        meta.push(chip('calendar', `วันที่ ${formatDisplayDate(dates[0])}${dates.length > 1 ? ' – ' + formatDisplayDate(dates[dates.length - 1]) : ''}`));
+      }
       meta.push(chip('files', `${state.pickupFiles.length} Pickup · ${state.codFiles.length} COD · ${state.returnFiles.length} ตีกลับ`));
-      meta.push(chip('scan-line', `${formatInt(state.allItems.length)} รายการ`));
+      meta.push(chip('scan-line', `${formatInt(state.dashItems.length)} รายการ`));
       $('dashMeta').innerHTML = meta.join('');
     }
 
@@ -2773,7 +2923,7 @@
     // Dashboard: Oldest Pending list
     // ==========================================================================
     function renderOldestPending() {
-      const list = state.allItems
+      const list = state.dashItems
         .filter(it => it.status === 'pending')
         .sort((a, b) => (b.pendingDays ?? -1) - (a.pendingDays ?? -1) || b.expectedCod - a.expectedCod)
         .slice(0, 6);
@@ -2877,7 +3027,7 @@
         : 'ยอดเงินรับ COD รายวัน (ตามวันที่ส่งพัสดุ)';
 
       // (a) Daily chart
-      const days = [...state.dailySummary].reverse();
+      const days = [...state.dashDailySummary].reverse();
       const labels = days.map(d => formatShortDate(d.dateKey));
       const isAmt = state.dailyChartMode === 'amount';
       document.querySelectorAll('[data-chartmode]').forEach(b => b.dataset.active = String(b.dataset.chartmode === state.dailyChartMode));
@@ -3236,6 +3386,9 @@
 
       state.activeDate = null;
       state.agingFilter = null;
+      state.dashDateFrom = '';
+      state.dashDateTo = '';
+      state.dashPreset = 'all';
       state.activeStatus = 'all';
       state.searchQuery = '';
       $('searchInput').value = '';
@@ -3481,6 +3634,49 @@
           setTimeout(() => $('searchInput').focus(), 50);
         }
       });
+
+      // Dashboard Date Range Filter events
+      $('dashPresetBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-dash-preset]');
+        if (!btn) return;
+        applyDashPreset(btn.dataset.dashPreset);
+      });
+      const onCustomDateChange = () => {
+        state.dashDateFrom = $('dashDateFrom').value || '';
+        state.dashDateTo = $('dashDateTo').value || '';
+        state.dashPreset = (state.dashDateFrom || state.dashDateTo) ? 'custom' : 'all';
+        renderDashboardSection();
+      };
+      $('dashDateFrom').addEventListener('change', onCustomDateChange);
+      $('dashDateTo').addEventListener('change', onCustomDateChange);
+      $('btnClearDashDate').addEventListener('click', () => applyDashPreset('all'));
+
+      // PWA: Register Service Worker & Handle Install Prompt
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW register failed:', err));
+      }
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if ($('btnInstallApp')) $('btnInstallApp').classList.remove('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if ($('btnInstallApp')) $('btnInstallApp').classList.add('hidden');
+        showToast('ติดตั้งแอป Flash COD เรียบร้อยแล้ว', 'success');
+      });
+      if ($('btnInstallApp')) {
+        $('btnInstallApp').addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            $('btnInstallApp').classList.add('hidden');
+          }
+        });
+      }
 
       // Sync events
       $('btnSaveSyncUrl').addEventListener('click', async () => {
