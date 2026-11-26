@@ -1,0 +1,3534 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Flash COD Reconcile — ระบบกระทบยอดเงิน COD Flash Express</title>
+
+  <!-- Fonts: IBM Plex Sans Thai + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace']
+          },
+          colors: {
+            ink: { 950: '#090D16', 900: '#0D1320', 850: '#111827', 800: '#1F2937', 700: '#2A3446', 600: '#3A4558' },
+            brand: { DEFAULT: '#6366F1', soft: '#818CF8', deep: '#4F46E5' },
+            cyanx: '#38BDF8',
+            mint: '#34D399',
+            coral: '#FB7185',
+            violetx: '#A78BFA'
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    if (!window.XLSX) {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #090D16; --card: #111827; --line: #1F2937;
+      --indigo: #6366F1; --cyan: #38BDF8; --mint: #34D399; --coral: #FB7185;
+    }
+    html, body { background: var(--bg); }
+    body {
+      font-family: 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+      color: #E5E7EB;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+    /* App background: radial glows + faint grid */
+    .bg-app {
+      background:
+        radial-gradient(900px 520px at 12% -12%, rgba(99,102,241,.16), transparent 60%),
+        radial-gradient(700px 420px at 100% -5%, rgba(56,189,248,.07), transparent 60%),
+        var(--bg);
+    }
+    .bg-app::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(148,163,184,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148,163,184,.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+    }
+
+    /* Cards */
+    .card {
+      background:
+        radial-gradient(120% 90% at 0% 0%, var(--glow, rgba(99,102,241,.10)) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(255,255,255,.018), transparent 40%),
+        var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 10px 30px -18px rgba(0,0,0,.7);
+    }
+    .glow-mint  { --glow: rgba(52,211,153,.10); }
+    .glow-coral { --glow: rgba(251,113,133,.10); }
+    .glow-cyan  { --glow: rgba(56,189,248,.10); }
+    .glow-amber { --glow: rgba(251,191,36,.09); }
+    .glow-violet { --glow: rgba(167,139,250,.11); }
+    .dropzone.violet.is-drag { border-color: #A78BFA; background: rgba(167,139,250,.07); box-shadow: 0 0 0 4px rgba(167,139,250,.12); }
+
+    /* Bottom Navigation */
+    .bottom-nav-item { color: #94A3B8; transition: all .18s ease; }
+    .bottom-nav-item:hover { color: #E5E7EB; background: rgba(255,255,255,.04); }
+    .bottom-nav-item[data-active="true"] {
+      color: #fff;
+      background: linear-gradient(180deg, rgba(99,102,241,.24), rgba(99,102,241,.08));
+      box-shadow: inset 0 0 0 1px rgba(99,102,241,.35);
+    }
+    .bottom-nav-item[data-active="true"] .nav-icon { color: #A5B4FC; }
+
+    /* Segmented controls */
+    .seg { color: #94A3B8; transition: all .15s ease; }
+    .seg:hover { color: #E5E7EB; }
+    .seg[data-active="true"] { background: #1F2937; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.4); }
+
+    /* Dropzone */
+    .dropzone { border: 1px dashed #2A3446; background: rgba(255,255,255,.012); transition: all .2s ease; }
+    .dropzone:hover { border-color: #3A4558; background: rgba(255,255,255,.025); }
+    .dropzone.is-drag { border-color: var(--indigo); background: rgba(99,102,241,.07); box-shadow: 0 0 0 4px rgba(99,102,241,.12); }
+    .dropzone.mint.is-drag { border-color: var(--mint); background: rgba(52,211,153,.06); box-shadow: 0 0 0 4px rgba(52,211,153,.10); }
+
+    /* Buttons */
+    .btn { display:inline-flex; align-items:center; gap:.45rem; border-radius: 10px; font-weight: 500; transition: all .15s ease; cursor: pointer; white-space: nowrap; }
+    .btn-primary { background: var(--indigo); color: #fff; box-shadow: 0 0 0 1px rgba(129,140,248,.35) inset, 0 6px 20px -6px rgba(99,102,241,.6); }
+    .btn-primary:hover { background: #5458EE; box-shadow: 0 0 0 1px rgba(165,180,252,.45) inset, 0 8px 26px -6px rgba(99,102,241,.75); }
+    .btn-ghost { background: #0F1522; color: #CBD5E1; border: 1px solid var(--line); }
+    .btn-ghost:hover { background: #151C2C; color: #fff; border-color: #2A3446; }
+    .btn-mint { background: rgba(52,211,153,.12); color: #6EE7B7; border: 1px solid rgba(52,211,153,.3); }
+    .btn-mint:hover { background: rgba(52,211,153,.2); }
+    .btn-coral { background: rgba(251,113,133,.10); color: #FDA4AF; border: 1px solid rgba(251,113,133,.3); }
+    .btn-coral:hover { background: rgba(251,113,133,.18); }
+
+    /* Inputs */
+    .input { background: #0B111C; border: 1px solid var(--line); color: #E5E7EB; border-radius: 10px; outline: none; transition: all .15s ease; }
+    .input::placeholder { color: #5B6678; }
+    .input:focus { border-color: rgba(99,102,241,.7); box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
+
+    /* Tables */
+    .tbl th { font-weight: 500; color: #7C8799; font-size: 12px; letter-spacing: .01em; }
+    .tbl tbody tr { border-top: 1px solid rgba(31,41,55,.7); transition: background .12s ease; }
+    .tbl tbody tr:hover { background: rgba(255,255,255,.022); }
+
+    /* Panel animation */
+    .tab-panel:not(.hidden) { animation: panelIn .25s ease both; }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 10px; border: 2px solid var(--bg); }
+    ::-webkit-scrollbar-thumb:hover { background: #2A3446; }
+
+    .shine-text {
+      background: linear-gradient(90deg, #fff 0%, #C7D2FE 50%, #7DD3FC 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-app min-h-screen pb-24 selection:bg-indigo-500/30 selection:text-white">
+
+  <!-- Toasts -->
+  <div id="toastContainer" class="fixed top-20 right-4 sm:right-6 z-[60] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none"></div>
+
+  <div class="relative z-10 flex flex-col min-h-screen">
+
+    <!-- Top bar -->
+    <header class="sticky top-0 z-40 border-b border-ink-800 bg-ink-950/80 backdrop-blur-xl">
+      <div class="max-w-[1400px] mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand to-cyanx flex items-center justify-center shadow-[0_0_24px_-4px_rgba(99,102,241,.7)] shrink-0">
+            <i data-lucide="zap" class="w-[18px] h-[18px] text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="pageTitle" class="text-[15px] sm:text-base font-semibold text-white tracking-tight truncate">นำเข้าไฟล์</h1>
+              <span id="savedStatusBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] text-mint px-2 py-0.5 rounded-full bg-mint/10 border border-mint/25">
+                <i data-lucide="database" class="w-3 h-3"></i>บันทึกในเครื่องแล้ว
+              </span>
+            </div>
+            <p id="pageSubtitle" class="hidden sm:block text-xs text-slate-500 truncate">อัปโหลด Pickup List และ COD Remittance เพื่อเริ่มกระทบยอด</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden lg:flex items-center gap-3 text-xs text-slate-400 px-3 py-1.5 rounded-xl border border-ink-800 bg-ink-900/60 mr-1">
+            <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-brand-soft"></span>Pickup <strong id="topPickupCount" class="tnum text-slate-200">0</strong></span>
+            <span class="text-ink-700">|</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-mint"></span>COD <strong id="topCodCount" class="tnum text-slate-200">0</strong></span>
+            <span class="text-ink-700">|</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-violetx"></span>ตีกลับ <strong id="topReturnCount" class="tnum text-slate-200">0</strong></span>
+          </div>
+          <button id="btnTopSync" type="button" class="btn btn-mint text-xs sm:text-sm px-3 py-2" title="ซิงก์ข้อมูลล่าสุดจาก Gmail / Google Drive">
+            <i id="topSyncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i><span class="hidden sm:inline">ซิงก์เมล</span>
+          </button>
+          <button id="btnLoadDemo" type="button" class="btn btn-primary text-xs sm:text-sm px-3 py-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i><span class="hidden sm:inline">ข้อมูลตัวอย่าง</span>
+          </button>
+          <button id="btnResetAll" type="button" class="btn btn-ghost text-xs sm:text-sm px-3 py-2" title="ล้างข้อมูลทั้งหมด">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span class="hidden sm:inline">ล้างทั้งหมด</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+      <!-- =====================================================
+           TAB 1: UPLOAD & DATABASE
+      ====================================================== -->
+      <section data-panel="upload" class="tab-panel space-y-6">
+
+        <!-- Ready banner -->
+        <div id="readyBanner" class="hidden card glow-mint p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="readyIconWrap" class="w-10 h-10 rounded-xl bg-mint/10 ring-1 ring-mint/25 text-mint flex items-center justify-center shrink-0">
+              <i id="readyIcon" data-lucide="check-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div id="readyTitle" class="text-sm font-semibold text-white">ฐานข้อมูลพร้อมใช้งาน</div>
+              <div id="readyText" class="text-xs text-slate-400 tnum"></div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-goto="recon" class="btn btn-ghost text-xs px-3 py-2"><i data-lucide="list-checks" class="w-4 h-4"></i>ดูรายละเอียด</button>
+            <button type="button" data-goto="dashboard" class="btn btn-primary text-xs px-3 py-2"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>ไปที่แดชบอร์ด</button>
+          </div>
+        </div>
+
+        <!-- SECTION 0: AUTO-SYNC GMAIL & GOOGLE DRIVE -->
+        <div class="card glow-cyan p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-cyanx/10 ring-1 ring-cyanx/30 text-cyanx flex items-center justify-center shrink-0">
+                <i data-lucide="mail-check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-[15px] font-semibold text-white">ซิงก์อัตโนมัติจาก Gmail / Google Drive</h2>
+                  <span id="syncConnectedBadge" class="hidden text-[11px] px-2 py-0.5 rounded-full bg-mint/10 text-mint border border-mint/25">เชื่อมต่อแล้ว</span>
+                </div>
+                <p id="syncStatusText" class="text-xs text-slate-400 mt-0.5">วางลิงก์ Web App URL จาก Google Apps Script เพื่อดึงไฟล์แนบ Flash จาก Gmail อัตโนมัติ</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnSyncNow" type="button" class="btn btn-mint text-xs sm:text-sm px-3.5 py-2">
+                <i id="cardSyncIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>ดึงเมล &amp; ซิงก์ทันที
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="inputSyncUrl" value="https://script.google.com/macros/s/AKfycbwyIVkj4K8tR_cHmOuY2qE8ZChqodw0HtHKcCoznnwExsW3QeiaPWY1lYHiFZ994KfvhQ/exec" placeholder="https://script.google.com/macros/s/.../exec" class="input flex-1 px-3.5 py-2 text-xs sm:text-sm font-mono" />
+            <button id="btnSaveSyncUrl" type="button" class="btn btn-primary text-xs sm:text-sm px-4 py-2 justify-center">
+              <i data-lucide="save" class="w-4 h-4"></i>บันทึกลิงก์
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-300">
+              <input type="checkbox" id="toggleAutoSync" class="peer sr-only" checked />
+              <span class="relative w-9 h-5 rounded-full bg-ink-700 peer-checked:bg-cyanx transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+              <span>ซิงก์อัตโนมัติเมื่อเปิดหน้าเว็บ และเช็กซ้ำทุก 5 นาที</span>
+            </label>
+            <button id="btnResetDismissed" type="button" class="hidden text-xs text-cyanx hover:underline cursor-pointer">
+              ดึงไฟล์ที่เคยลบกลับมาซิงก์ใหม่ (<span id="dismissedCount" class="tnum">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION A: STAGING / UPLOAD AREA -->
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <i data-lucide="upload-cloud" class="w-4 h-4 text-brand-soft"></i>
+                1. เลือกไฟล์ที่ต้องการนำเข้า (สะสมเพิ่มเข้าฐานข้อมูล)
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">เลือกไฟล์ยอดส่งหรือรายงาน COD แล้วกดปุ่ม <strong class="text-slate-300">"ยืนยันอัปโหลดเข้าฐานข้อมูล"</strong> ด้านล่าง</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Pickup Dropzone -->
+            <div class="card p-5 flex flex-col">
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-brand/10 ring-1 ring-brand/30 text-brand-soft flex items-center justify-center shrink-0">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-[15px] font-semibold text-white">ไฟล์ยอดส่ง · Pickup List</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">เช่น <span class="font-mono text-slate-400">Pickuplist-2026-11-19.xlsx</span></p>
+                  </div>
+                </div>
+                <span id="stagedPickupBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-brand/20 text-indigo-200 border border-brand/30 tnum">รออัปโหลด 0</span>
+              </div>
+
+              <div id="dropzonePickup" class="dropzone rounded-2xl px-5 py-7 text-center cursor-pointer group">
+                <input type="file" id="inputPickup" accept=".xlsx,.xls,.csv" multiple class="hidden" />
+                <div class="w-11 h-11 mx-auto rounded-2xl bg-ink-800/70 ring-1 ring-white/5 text-slate-400 group-hover:text-brand-soft flex items-center justify-center transition-colors">
+                  <i data-lucide="file-up" class="w-5 h-5"></i>
+                </div>
+                <div class="mt-2.5 text-sm text-slate-200 font-medium">ลากไฟล์มาวาง หรือ <span class="text-brand-soft underline decoration-brand/40 underline-offset-4">เลือกไฟล์</span></div>
+                <p class="mt-1 text-xs text-slate-500">.xlsx · .xls · .csv (เลือกได้หลายไฟล์พร้อมกัน)</p>
+              </div>
+
+              <!-- Staged Pickup Queue -->
+              <div id="stagedPickupList" class="mt-3 space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- COD Remittance Dropzone -->
+            <div class="card glow-mint p-5 flex flex-col">
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-mint/10 ring-1 ring-mint/30 text-mint flex items-center justify-center shrink-0">
+                    <i data-lucide="banknote" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-[15px] font-semibold text-white">รายงานเงินเข้า · COD Remittance</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">เช่น <span class="font-mono text-slate-400">…_CODRemittance.xlsx</span></p>
+                  </div>
+                </div>
+                <span id="stagedCodBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-mint/20 text-emerald-200 border border-mint/30 tnum">รออัปโหลด 0</span>
+              </div>
+
+              <div id="dropzoneCod" class="dropzone mint rounded-2xl px-5 py-7 text-center cursor-pointer group">
+                <input type="file" id="inputCod" accept=".xlsx,.xls,.csv" multiple class="hidden" />
+                <div class="w-11 h-11 mx-auto rounded-2xl bg-ink-800/70 ring-1 ring-white/5 text-slate-400 group-hover:text-mint flex items-center justify-center transition-colors">
+                  <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                </div>
+                <div class="mt-2.5 text-sm text-slate-200 font-medium">ลากไฟล์มาวาง หรือ <span class="text-mint underline decoration-mint/40 underline-offset-4">เลือกไฟล์</span></div>
+                <p class="mt-1 text-xs text-slate-500">อ่านชีท COD Detail และหน้าปกเอกสารให้อัตโนมัติ</p>
+              </div>
+
+              <!-- Staged COD Queue -->
+              <div id="stagedCodList" class="mt-3 space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- Return List Dropzone -->
+            <div class="card glow-violet p-5 flex flex-col">
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-violetx/10 ring-1 ring-violetx/30 text-violetx flex items-center justify-center shrink-0">
+                    <i data-lucide="undo-2" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-[15px] font-semibold text-white">ไฟล์พัสดุตีกลับ · Return List</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">เช่น <span class="font-mono text-slate-400">Return_List_2026-11-26.xlsx</span></p>
+                  </div>
+                </div>
+                <span id="stagedReturnBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-violetx/20 text-purple-200 border border-violetx/30 tnum">รออัปโหลด 0</span>
+              </div>
+
+              <div id="dropzoneReturn" class="dropzone violet rounded-2xl px-5 py-7 text-center cursor-pointer group">
+                <input type="file" id="inputReturn" accept=".xlsx,.xls,.csv" multiple class="hidden" />
+                <div class="w-11 h-11 mx-auto rounded-2xl bg-ink-800/70 ring-1 ring-white/5 text-slate-400 group-hover:text-violetx flex items-center justify-center transition-colors">
+                  <i data-lucide="package-x" class="w-5 h-5"></i>
+                </div>
+                <div class="mt-2.5 text-sm text-slate-200 font-medium">ลากไฟล์มาวาง หรือ <span class="text-violetx underline decoration-violetx/40 underline-offset-4">เลือกไฟล์</span></div>
+                <p class="mt-1 text-xs text-slate-500">ตัดเลขพัสดุตีกลับออกจากยอดเงินที่ต้องได้รับอัตโนมัติ</p>
+              </div>
+
+              <!-- Staged Return Queue -->
+              <div id="stagedReturnList" class="mt-3 space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Confirm Upload Bar -->
+          <div id="confirmUploadBar" class="hidden card glow-cyan p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-brand/40">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-brand/15 ring-1 ring-brand/30 text-brand-soft flex items-center justify-center shrink-0">
+                <i data-lucide="files" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div id="stagedSummaryTitle" class="text-sm font-semibold text-white">เลือกไฟล์แล้ว 0 ไฟล์ รอยืนยัน</div>
+                <div class="text-xs text-slate-400">กดยืนยันเพื่อบันทึกสะสมเข้าฐานข้อมูล (รีเฟรชแล้วข้อมูลไม่หาย)</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnClearStaged" type="button" class="btn btn-ghost text-xs sm:text-sm px-3.5 py-2">ยกเลิกที่เลือก</button>
+              <button id="btnConfirmUpload" type="button" class="btn btn-primary text-xs sm:text-sm px-4 py-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>ยืนยันอัปโหลดเข้าฐานข้อมูล
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION B: SEPARATE DATABASE LIST -->
+        <div class="card p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-ink-800">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-cyanx/10 ring-1 ring-cyanx/25 text-cyanx flex items-center justify-center shrink-0">
+                <i data-lucide="database" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-semibold text-white">2. ฐานข้อมูลไฟล์ที่บันทึกไว้แล้ว (สะสมรายวัน)</h2>
+                <p class="text-xs text-slate-400 mt-0.5">ข้อมูลถูกเก็บสะสมไว้ในเครื่อง รีเฟรชหน้าเว็บไม่หาย และสามารถลบออกทีละไฟล์ได้</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnBackupDb" type="button" class="btn btn-ghost text-xs px-3 py-1.5" title="ดาวน์โหลดไฟล์สำรองฐานข้อมูล">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>สำรองฐานข้อมูล
+              </button>
+              <button id="btnRestoreDb" type="button" class="btn btn-ghost text-xs px-3 py-1.5" title="นำเข้าไฟล์สำรองฐานข้อมูล">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>กู้คืนสำรอง
+              </button>
+              <input type="file" id="inputRestoreDb" accept=".json" class="hidden" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Saved Pickup DB -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-sm font-medium text-white">
+                  <span class="w-2 h-2 rounded-full bg-brand-soft"></span>
+                  ฐานข้อมูล Pickup List
+                </div>
+                <button id="btnClearPickup" type="button" class="hidden text-xs text-slate-500 hover:text-coral px-2 py-1 rounded-lg hover:bg-coral/10 cursor-pointer transition-colors">ลบทั้งหมด</button>
+              </div>
+
+              <div id="pickupFileList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+              <div id="pickupFooterBar" class="hidden mt-auto pt-3">
+                <div class="pt-3 border-t border-ink-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div id="pickupStatsText" class="text-slate-400 tnum"></div>
+                  <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-300">
+                    <input type="checkbox" id="toggleNonCod" class="peer sr-only" />
+                    <span class="relative w-9 h-5 rounded-full bg-ink-700 peer-checked:bg-brand transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+                    <span>รวมกล่อง Non-COD (ยอด 0 ฿)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Saved COD DB -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-sm font-medium text-white">
+                  <span class="w-2 h-2 rounded-full bg-mint"></span>
+                  ฐานข้อมูล COD Remittance
+                </div>
+                <button id="btnClearCod" type="button" class="hidden text-xs text-slate-500 hover:text-coral px-2 py-1 rounded-lg hover:bg-coral/10 cursor-pointer transition-colors">ลบทั้งหมด</button>
+              </div>
+
+              <div id="codFileList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+              <div id="codFooterBar" class="hidden mt-auto pt-3">
+                <div class="pt-3 border-t border-ink-800 text-xs">
+                  <div id="codStatsText" class="text-slate-400 tnum"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Saved Return DB -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-sm font-medium text-white">
+                  <span class="w-2 h-2 rounded-full bg-violetx"></span>
+                  ฐานข้อมูลพัสดุตีกลับ (Return)
+                </div>
+                <button id="btnClearReturn" type="button" class="hidden text-xs text-slate-500 hover:text-coral px-2 py-1 rounded-lg hover:bg-coral/10 cursor-pointer transition-colors">ลบทั้งหมด</button>
+              </div>
+
+              <div id="returnFileList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+              <div id="returnFooterBar" class="hidden mt-auto pt-3">
+                <div class="pt-3 border-t border-ink-800 text-xs">
+                  <div id="returnStatsText" class="text-slate-400 tnum"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced column mapping -->
+        <div class="card overflow-hidden">
+          <button id="btnToggleConfig" type="button" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-white/[0.015] cursor-pointer transition-colors">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-ink-800 ring-1 ring-white/5 text-slate-300 flex items-center justify-center"><i data-lucide="settings-2" class="w-4 h-4"></i></div>
+              <div>
+                <div class="text-sm font-medium text-white">ตั้งค่าชื่อคอลัมน์ขั้นสูง</div>
+                <div class="text-xs text-slate-500">ใช้เมื่อ Flash เปลี่ยนรูปแบบไฟล์ — ค่าเริ่มต้นตรงกับ Template ปัจจุบันแล้ว</div>
+              </div>
+            </div>
+            <i id="configChevron" data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform duration-200"></i>
+          </button>
+
+          <div id="configPanel" class="hidden border-t border-ink-800 px-5 py-5 space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div>
+                <div class="text-[11px] font-medium uppercase tracking-wider text-brand-soft mb-3">ฝั่ง Pickup List</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <label class="block"><span class="block text-slate-500 mb-1.5">เลขพัสดุ (Tracking)</span><input type="text" id="cfgPickTracking" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ยอด COD</span><input type="text" id="cfgPickCod" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">วันที่ส่ง (Pickup Date)</span><input type="text" id="cfgPickDate" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ชื่อผู้รับ (Consignee)</span><input type="text" id="cfgPickConsignee" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">เบอร์โทร (Phone)</span><input type="text" id="cfgPickPhone" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ค่าขนส่งรวม (Total charge)</span><input type="text" id="cfgPickCharge" class="input w-full px-3 py-2" /></label>
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-medium uppercase tracking-wider text-mint mb-3">ฝั่ง COD Detail</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ชื่อชีทรายละเอียด</span><input type="text" id="cfgCodSheet" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">เลขพัสดุ (Tracking no.)</span><input type="text" id="cfgCodTracking" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ยอดเงินเข้า (COD Amount)</span><input type="text" id="cfgCodAmount" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ชื่อผู้รับ (Recipient Name)</span><input type="text" id="cfgCodRecipient" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">วันที่ส่ง (Picked up DATE)</span><input type="text" id="cfgCodPickupDate" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">วันที่เซ็นรับ (Destination DATE)</span><input type="text" id="cfgCodDestDate" class="input w-full px-3 py-2" /></label>
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-medium uppercase tracking-wider text-violetx mb-3">ฝั่งพัสดุตีกลับ (Return List)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <label class="block"><span class="block text-slate-500 mb-1.5">เลขพัสดุขาไป</span><input type="text" id="cfgRetOutbound" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">เลขพัสดุขาตีกลับ</span><input type="text" id="cfgRetReturnTrack" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">เวลาเซ็นรับตีกลับ</span><input type="text" id="cfgRetSignDate" class="input w-full px-3 py-2" /></label>
+                  <label class="block"><span class="block text-slate-500 mb-1.5">ลิงก์ร้องเรียน</span><input type="text" id="cfgRetClaimUrl" class="input w-full px-3 py-2" /></label>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2 pt-1">
+              <button id="btnResetConfig" type="button" class="btn btn-ghost text-xs px-3.5 py-2">คืนค่าเริ่มต้น Flash Express</button>
+              <button id="btnApplyConfig" type="button" class="btn btn-primary text-xs px-3.5 py-2"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>บันทึกการตั้งค่า</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 2: DASHBOARD
+      ====================================================== -->
+      <section data-panel="dashboard" class="tab-panel hidden">
+        <div class="panel-empty"></div>
+        <div class="panel-content space-y-6">
+
+          <!-- Meta strip -->
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+            <div>
+              <div class="text-xs text-slate-500">ภาพรวมการกระทบยอด</div>
+              <div class="text-2xl sm:text-[28px] font-semibold tracking-tight shine-text tnum" id="dashHeadline">—</div>
+            </div>
+            <div id="dashMeta" class="flex flex-wrap gap-2 text-[11px] text-slate-400"></div>
+          </div>
+
+          <!-- KPI grid (Primary 4) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">ส่งสุทธิที่ต้องรับเงิน</span>
+                <span class="w-8 h-8 rounded-lg bg-brand/10 ring-1 ring-brand/25 text-brand-soft flex items-center justify-center"><i data-lucide="package" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiTotalBoxes" class="text-3xl font-semibold text-white tnum tracking-tight">0</span>
+                <span class="text-xs text-slate-500">กล่อง</span>
+                <span id="kpiGrossBoxesNote" class="ml-auto text-[11px] text-slate-500 tnum"></span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-ink-800 flex items-center justify-between text-xs">
+                <span class="text-slate-500">ยอด COD ที่ต้องได้รับ</span>
+                <span id="kpiTotalCod" class="text-slate-100 font-medium tnum">฿0.00</span>
+              </div>
+            </div>
+
+            <div class="card glow-mint p-5">
+              <div class="flex items-center justify-between">
+                <span id="kpiReceivedLabel" class="text-xs text-slate-400">ยอดรับ COD รวม</span>
+                <span class="w-8 h-8 rounded-lg bg-mint/10 ring-1 ring-mint/25 text-mint flex items-center justify-center"><i data-lucide="circle-check-big" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiMatchedBoxes" class="text-3xl font-semibold text-white tnum tracking-tight">0</span>
+                <span class="text-xs text-slate-500">กล่อง</span>
+                <span id="kpiMatchedPct" class="ml-auto text-xs font-semibold text-mint tnum px-2 py-0.5 rounded-md bg-mint/10 ring-1 ring-mint/20">0%</span>
+              </div>
+              <div class="mt-3 h-1.5 w-full rounded-full bg-ink-800 overflow-hidden">
+                <div id="kpiMatchedBar" class="h-full rounded-full bg-gradient-to-r from-mint/70 to-mint transition-all duration-700" style="width:0%"></div>
+              </div>
+              <div class="mt-3 flex items-center justify-between text-xs">
+                <span id="kpiReceivedSubLabel" class="text-slate-500">ยอดเงินเข้าตามรายงาน</span>
+                <span id="kpiMatchedAmount" class="text-mint font-semibold tnum">฿0.00</span>
+              </div>
+            </div>
+
+            <div class="card glow-coral p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">ยังไม่เข้า / ค้างรับ</span>
+                <span class="w-8 h-8 rounded-lg bg-coral/10 ring-1 ring-coral/25 text-coral flex items-center justify-center"><i data-lucide="hourglass" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiPendingBoxes" class="text-3xl font-semibold text-white tnum tracking-tight">0</span>
+                <span class="text-xs text-slate-500">กล่อง</span>
+                <span id="kpiPendingOldest" class="ml-auto text-[11px] text-coral/90 tnum"></span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-ink-800 flex items-center justify-between text-xs">
+                <span class="text-slate-500">ยอดเงินค้างรับ</span>
+                <span id="kpiPendingAmount" class="text-coral font-medium tnum">฿0.00</span>
+              </div>
+            </div>
+
+            <button type="button" data-legend-status="returned" class="card glow-violet p-5 text-left hover:border-violetx/40 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">พัสดุตีกลับ (หักออกแล้ว)</span>
+                <span class="w-8 h-8 rounded-lg bg-violetx/10 ring-1 ring-violetx/25 text-violetx flex items-center justify-center"><i data-lucide="undo-2" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiReturnedBoxes" class="text-3xl font-semibold text-white tnum tracking-tight">0</span>
+                <span class="text-xs text-slate-500">กล่อง</span>
+                <span id="kpiReturnedPct" class="ml-auto text-xs font-medium text-violetx tnum px-2 py-0.5 rounded-md bg-violetx/10 ring-1 ring-violetx/20">0%</span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-ink-800 flex items-center justify-between text-xs">
+                <span class="text-slate-500">ยอด COD ที่หักออก</span>
+                <span id="kpiReturnedAmount" class="text-violetx font-medium tnum">฿0.00</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- KPI grid (Secondary 3) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="card glow-amber p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">ยอดไม่ตรง</span>
+                <span class="w-8 h-8 rounded-lg bg-amber-400/10 ring-1 ring-amber-400/25 text-amber-300 flex items-center justify-center"><i data-lucide="triangle-alert" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiMismatchBoxes" class="text-3xl font-semibold text-white tnum tracking-tight">0</span>
+                <span class="text-xs text-slate-500">กล่อง</span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-ink-800 flex items-center justify-between text-xs">
+                <span class="text-slate-500">ผลต่างสุทธิ</span>
+                <span id="kpiMismatchDiff" class="text-amber-300 font-medium tnum">฿0.00</span>
+              </div>
+            </div>
+
+            <div class="card glow-cyan p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">ค่าขนส่งรวม / COD สุทธิ</span>
+                <span class="w-8 h-8 rounded-lg bg-cyanx/10 ring-1 ring-cyanx/25 text-cyanx flex items-center justify-center"><i data-lucide="truck" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiTotalCharge" class="text-3xl font-semibold text-white tnum tracking-tight">฿0</span>
+              </div>
+              <div class="mt-4 pt-3 border-t border-ink-800 flex items-center justify-between text-xs">
+                <span class="text-slate-500" title="ยอด COD สุทธิ (หักตีกลับแล้ว) หักค่าขนส่งรวม">COD สุทธิหลังหักค่าส่งและตีกลับ</span>
+                <span id="kpiNetCod" class="text-cyanx font-medium tnum">฿0.00</span>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">ไม่พบในไฟล์ส่ง</span>
+                <span class="w-8 h-8 rounded-lg bg-ink-800 ring-1 ring-white/5 text-slate-300 flex items-center justify-center"><i data-lucide="file-question" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpiExtraBoxes" class="text-3xl font-semibold text-white tnum tracking-tight">0</span>
+                <span class="text-xs text-slate-500">กล่อง</span>
+                <span id="kpiExtraAmount" class="ml-auto text-xs text-cyanx font-medium tnum">฿0.00</span>
+              </div>
+              <p class="mt-4 pt-3 border-t border-ink-800 text-[11px] leading-relaxed text-slate-500">มีเงินโอนเข้าแต่ไม่พบในไฟล์ส่ง อาจเป็นพัสดุวันอื่นที่ยังไม่ได้นำเข้า Pickup List</p>
+            </div>
+          </div>
+
+          <!-- Charts row 1 -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card p-5 xl:col-span-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 id="dailyChartTitle" class="text-sm font-semibold text-white">ยอดส่ง vs. เงินเข้า รายวัน</h3>
+                  <p class="text-xs text-slate-500">คลิกแท่งกราฟเพื่อดูรายละเอียดพัสดุของวันนั้น</p>
+                </div>
+                <div class="inline-flex p-1 rounded-lg bg-ink-950/60 border border-ink-800 text-xs self-start">
+                  <button type="button" data-chartmode="amount" class="seg px-3 py-1 rounded-md cursor-pointer">ยอดเงิน</button>
+                  <button type="button" data-chartmode="boxes" class="seg px-3 py-1 rounded-md cursor-pointer">จำนวนกล่อง</button>
+                </div>
+              </div>
+              <div class="relative h-72"><canvas id="chartDaily"></canvas></div>
+            </div>
+
+            <div class="card p-5">
+              <div class="mb-3">
+                <h3 class="text-sm font-semibold text-white">สัดส่วนสถานะ</h3>
+                <p class="text-xs text-slate-500">คลิกเพื่อกรองตามสถานะ</p>
+              </div>
+              <div class="relative h-52"><canvas id="chartStatus"></canvas></div>
+              <div id="statusLegend" class="mt-4 space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Charts row 2 -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card glow-coral p-5">
+              <div class="mb-3">
+                <h3 class="text-sm font-semibold text-white">อายุยอดค้างรับ</h3>
+                <p class="text-xs text-slate-500">นับจากวันที่ส่งถึงวันนี้ · คลิกเพื่อดูรายการ</p>
+              </div>
+              <div class="relative h-60"><canvas id="chartAging"></canvas>
+                <div id="agingEmptyNote" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <i data-lucide="party-popper" class="w-6 h-6 text-mint mb-2"></i>
+                  <div class="text-sm text-slate-300">ไม่มียอดค้างรับ</div>
+                  <div class="text-xs text-slate-500">เงิน COD เข้าครบทุกกล่องแล้ว</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-5 xl:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">ค้างรับนานที่สุด</h3>
+                  <p class="text-xs text-slate-500">ควรติดตามกับ Flash Express เป็นลำดับแรก</p>
+                </div>
+                <button type="button" id="btnSeeAllPending" class="btn btn-ghost text-xs px-3 py-1.5">ดูทั้งหมด<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+              </div>
+              <div id="oldestPendingList" class="divide-y divide-ink-800/80"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 3: DAILY SUMMARY
+      ====================================================== -->
+      <section data-panel="daily" class="tab-panel hidden">
+        <div class="panel-empty"></div>
+        <div class="panel-content space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="card p-4 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-brand/10 ring-1 ring-brand/25 text-brand-soft flex items-center justify-center"><i data-lucide="calendar-days" class="w-4 h-4"></i></div>
+              <div><div id="dailyStatDaysLabel" class="text-xs text-slate-500">จำนวนวันส่ง</div><div id="dailyStatDays" class="text-lg font-semibold text-white tnum">0</div></div>
+            </div>
+            <div class="card glow-mint p-4 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-mint/10 ring-1 ring-mint/25 text-mint flex items-center justify-center"><i data-lucide="banknote" class="w-4 h-4"></i></div>
+              <div><div id="dailyStatAvgLabel" class="text-xs text-slate-500">อัตราเงินเข้าเฉลี่ย</div><div id="dailyStatAvg" class="text-lg font-semibold text-mint tnum">0%</div></div>
+            </div>
+            <div class="card glow-coral p-4 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-coral/10 ring-1 ring-coral/25 text-coral flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+              <div><div class="text-xs text-slate-500">ยอดค้างรับรวม</div><div id="dailyStatPending" class="text-lg font-semibold text-white tnum">฿0.00</div></div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="px-5 py-4 border-b border-ink-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 id="dailyTableTitle" class="text-sm font-semibold text-white">สรุปตามวันที่ส่ง (Pickup Date)</h3>
+                <p class="text-xs text-slate-500">คลิกแถวเพื่อเปิดรายละเอียดพัสดุของวันนั้น</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-mint"></span>เข้าแล้ว</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-amber-400"></span>ไม่ตรง</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-coral"></span>ค้างรับ</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-violetx"></span>ตีกลับ</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-cyanx"></span>ไม่พบในไฟล์ส่ง</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="tbl w-full text-left text-sm">
+                <thead class="bg-ink-950/40">
+                  <tr>
+                    <th class="py-3 px-5 whitespace-nowrap">วันที่ส่ง</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ส่ง (กล่อง)</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">เข้าแล้ว</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ไม่ตรง</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ค้างรับ</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ตีกลับ</th>
+                    <th class="py-3 px-4 whitespace-nowrap min-w-[180px]">ความคืบหน้า</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ยอด COD ส่ง</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ยอดรับ COD (บาท)</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">ยอดค้างรับ</th>
+                    <th class="py-3 px-3 w-8"></th>
+                  </tr>
+                </thead>
+                <tbody id="dailyTableBody"></tbody>
+                <tfoot id="dailyTableFoot" class="border-t border-ink-700 bg-ink-950/40"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 4: RECONCILIATION
+      ====================================================== -->
+      <section data-panel="recon" class="tab-panel hidden">
+        <div class="panel-empty"></div>
+        <div class="panel-content">
+          <div class="card overflow-hidden">
+            <!-- Toolbar -->
+            <div class="p-4 sm:p-5 border-b border-ink-800 space-y-4">
+              <div class="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+                <div id="statusFilterTabs" class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-ink-950/60 border border-ink-800 text-xs sm:text-[13px] self-start">
+                  <button type="button" data-status="all" class="seg status-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer">ทั้งหมด <span id="tabCountAll" class="tnum text-[11px] text-slate-500">0</span></button>
+                  <button type="button" data-status="matched" class="seg status-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-mint"></span>เงินเข้าแล้ว <span id="tabCountMatched" class="tnum text-[11px] text-slate-500">0</span></button>
+                  <button type="button" data-status="pending" class="seg status-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-coral"></span>ค้างรับ <span id="tabCountPending" class="tnum text-[11px] text-slate-500">0</span></button>
+                  <button type="button" data-status="returned" class="seg status-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-violetx"></span>ตีกลับ <span id="tabCountReturned" class="tnum text-[11px] text-slate-500">0</span></button>
+                  <button type="button" data-status="mismatch" class="seg status-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>ยอดไม่ตรง <span id="tabCountMismatch" class="tnum text-[11px] text-slate-500">0</span></button>
+                  <button type="button" data-status="extra" class="seg status-tab inline-flex items-center gap-2 px-3 py-1.5 rounded-lg cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-cyanx"></span>ไม่พบในไฟล์ส่ง <span id="tabCountExtra" class="tnum text-[11px] text-slate-500">0</span></button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btnExportPending" type="button" class="btn btn-coral text-xs sm:text-[13px] px-3.5 py-2">
+                    <i data-lucide="file-clock" class="w-4 h-4"></i>ส่งออกเฉพาะค้างรับ (<span id="exportPendingCount" class="tnum">0</span>)
+                  </button>
+                  <button id="btnExportAll" type="button" class="btn btn-mint text-xs sm:text-[13px] px-3.5 py-2">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>ส่งออก Excel ทั้งหมด
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col md:flex-row md:items-center gap-3">
+                <div class="relative flex-1 max-w-lg">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input type="text" id="searchInput" placeholder="ค้นหาเลขพัสดุ ชื่อผู้รับ เบอร์โทร หรือวันที่…  (กด / เพื่อค้นหา)" class="input w-full pl-10 pr-9 py-2 text-sm" />
+                  <button id="btnClearSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-500 hover:text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div id="activeFilterChips" class="flex flex-wrap gap-2"></div>
+                <div class="md:ml-auto flex items-center gap-2 text-xs text-slate-500">
+                  <span>แสดง</span>
+                  <select id="pageSizeSelect" class="input px-2.5 py-1.5 text-xs cursor-pointer">
+                    <option value="50" selected>50 รายการ</option>
+                    <option value="100">100 รายการ</option>
+                    <option value="200">200 รายการ</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+              <table class="tbl w-full text-left text-sm">
+                <thead class="bg-ink-950/40 select-none">
+                  <tr>
+                    <th class="py-3 px-5 whitespace-nowrap cursor-pointer hover:text-white" data-sort="status">สถานะ <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-white" data-sort="tracking">เลขพัสดุ <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-white" data-sort="pickupDate">วันที่ส่ง <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 whitespace-nowrap">ผู้รับ / เบอร์โทร</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap cursor-pointer hover:text-white" data-sort="expectedCod">ยอดส่ง COD <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap cursor-pointer hover:text-white" data-sort="actualCod">ยอดเงินเข้า <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap cursor-pointer hover:text-white" data-sort="diff">ส่วนต่าง <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-white" data-sort="destDate">วันที่เซ็นรับ <span class="sort-icon text-slate-600">↕</span></th>
+                    <th class="py-3 px-4 whitespace-nowrap cursor-pointer hover:text-white" data-sort="pendingDays">ค้างรับ / ไฟล์อ้างอิง <span class="sort-icon text-slate-600">↕</span></th>
+                  </tr>
+                </thead>
+                <tbody id="detailTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="detailEmptyState" class="hidden py-16 text-center">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-ink-800/70 ring-1 ring-white/5 text-slate-500 flex items-center justify-center"><i data-lucide="search-x" class="w-5 h-5"></i></div>
+              <div class="mt-3 text-sm text-slate-300">ไม่พบรายการที่ตรงกับเงื่อนไข</div>
+              <div class="text-xs text-slate-500 mt-1">ลองเปลี่ยนสถานะ ล้างตัวกรองวันที่ หรือล้างคำค้นหา</div>
+            </div>
+
+            <!-- Pagination -->
+            <div class="px-4 sm:px-5 py-3.5 border-t border-ink-800 bg-ink-950/30 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-center sm:text-left">
+                <span id="paginationInfo" class="tnum">แสดง 0 รายการ</span>
+                <span id="filteredSums" class="tnum text-slate-500"></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnPrevPage" type="button" class="btn btn-ghost px-2.5 py-1.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed"><i data-lucide="chevron-left" class="w-4 h-4"></i>ก่อนหน้า</button>
+                <span id="pageIndicator" class="px-3 tnum text-slate-300">หน้า 1 / 1</span>
+                <button id="btnNextPage" type="button" class="btn btn-ghost px-2.5 py-1.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed">ถัดไป<i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="py-4 px-6 text-center text-[11px] text-slate-600">
+      Flash COD Reconcile · ประมวลผลและจัดเก็บข้อมูลบนเบราว์เซอร์ 100%
+    </footer>
+  </div>
+
+  <!-- ================= BOTTOM TAB BAR ================= -->
+  <nav aria-label="เมนูหลัก" class="fixed bottom-0 inset-x-0 z-50 border-t border-ink-800/90 bg-ink-950/90 backdrop-blur-xl shadow-[0_-10px_30px_-10px_rgba(0,0,0,0.8)]">
+    <div class="max-w-xl mx-auto px-2 py-2 grid grid-cols-4 gap-1.5">
+      <button type="button" data-tab="upload" class="bottom-nav-item relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium cursor-pointer">
+        <i data-lucide="upload-cloud" class="nav-icon w-[18px] h-[18px]"></i>
+        <span>นำเข้าไฟล์</span>
+        <span data-badge="upload" class="hidden tnum text-[10px] px-1.5 py-0.2 rounded-full bg-brand/25 text-indigo-200 border border-brand/30"></span>
+      </button>
+
+      <button type="button" data-tab="dashboard" class="bottom-nav-item relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium cursor-pointer">
+        <i data-lucide="layout-dashboard" class="nav-icon w-[18px] h-[18px]"></i>
+        <span>แดชบอร์ด</span>
+      </button>
+
+      <button type="button" data-tab="daily" class="bottom-nav-item relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium cursor-pointer">
+        <i data-lucide="calendar-range" class="nav-icon w-[18px] h-[18px]"></i>
+        <span>สรุปรายวัน</span>
+      </button>
+
+      <button type="button" data-tab="recon" class="bottom-nav-item relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-medium cursor-pointer">
+        <i data-lucide="list-checks" class="nav-icon w-[18px] h-[18px]"></i>
+        <span>รายละเอียด</span>
+        <span data-badge="recon" class="hidden tnum text-[10px] px-1.5 py-0.2 rounded-full bg-coral/20 text-coral border border-coral/30"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       APPLICATION SCRIPT
+  ============================================================= -->
+  <script>
+    // ==========================================================================
+    // Config & State
+    // ==========================================================================
+    const DEFAULT_CONFIG = {
+      pickTracking: 'Tracking number',
+      pickCod: 'COD Amount(THB)',
+      pickDate: 'Pickup Date',
+      pickConsignee: 'Consignee',
+      pickPhone: 'Phone number',
+      pickCharge: 'Total charge(THB)',
+      codSheet: 'COD Detail',
+      codTracking: 'Tracking no.',
+      codAmount: 'COD Amount',
+      codRecipient: 'Recipient Name',
+      codPickupDate: 'Picked up DATE',
+      codDestDate: 'Destination DATE',
+      retOutbound: 'เลขพัสดุขาไป',
+      retReturnTrack: 'เลขพัสดุขาตีกลับ',
+      retSignDate: 'เวลาเซ็นรับ',
+      retClaimUrl: 'ลิงก์ร้องเรียน'
+    };
+
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwyIVkj4K8tR_cHmOuY2qE8ZChqodw0HtHKcCoznnwExsW3QeiaPWY1lYHiFZ994KfvhQ/exec';
+
+    const state = {
+      config: { ...DEFAULT_CONFIG },
+      pickupFiles: [],
+      codFiles: [],
+      returnFiles: [],
+      stagedPickup: [],
+      stagedCod: [],
+      stagedReturn: [],
+      includeNonCod: false,
+      syncUrl: DEFAULT_SYNC_URL,
+      autoSync: true,
+      lastSyncAt: '',
+      isSyncing: false,
+      dismissedDriveIds: [],
+
+      allItems: [],
+      dailySummary: [],
+      filteredItems: [],
+      kpi: {},
+      aging: { a: { count: 0, amount: 0 }, b: { count: 0, amount: 0 }, c: { count: 0, amount: 0 }, na: { count: 0, amount: 0 } },
+
+      activeTab: 'upload',
+      activeStatus: 'all',
+      activeDate: null,
+      agingFilter: null,
+      searchQuery: '',
+      sortField: 'pickupDate',
+      sortDir: 'desc',
+      currentPage: 1,
+      pageSize: 50,
+      dailyChartMode: 'amount',
+      charts: {}
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const TAB_META = {
+      upload:    ['นำเข้าไฟล์', 'อัปโหลด Pickup List และ COD Remittance เพื่อเริ่มกระทบยอด'],
+      dashboard: ['แดชบอร์ด', 'ภาพรวมสถานะเงิน COD และอายุยอดค้างรับ'],
+      daily:     ['สรุปรายวัน', 'ยอดส่งและยอดเงินเข้าแยกตามวันที่ส่งพัสดุ'],
+      recon:     ['รายละเอียดพัสดุ', 'ตรวจสอบทีละรายการ กรอง ค้นหา และส่งออก Excel']
+    };
+
+    const AGING_LABELS = { a: '1–3 วัน', b: '4–7 วัน', c: 'มากกว่า 7 วัน', na: 'ไม่ระบุวันที่' };
+    const COLORS = { indigo: '#6366F1', cyan: '#38BDF8', mint: '#34D399', coral: '#FB7185', amber: '#FBBF24', violet: '#A78BFA', slate: '#64748B' };
+
+    // ==========================================================================
+    // Dual Persistence: IndexedDB + localStorage Fallback (สะสมข้อมูลข้ามวัน/รีเฟรช)
+    // ==========================================================================
+    const DB_NAME = 'FlashCodReconcileDB_v2';
+    const DB_VER = 1;
+    const STORE_NAME = 'appState';
+    const LS_KEY = 'FlashCodReconcile_Backup_v2';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function buildStoragePayload() {
+      return {
+        version: 2,
+        savedAt: new Date().toISOString(),
+        config: state.config,
+        includeNonCod: state.includeNonCod,
+        syncUrl: state.syncUrl || '',
+        autoSync: state.autoSync,
+        lastSyncAt: state.lastSyncAt || '',
+        dismissedDriveIds: state.dismissedDriveIds || [],
+        pickupFiles: state.pickupFiles.map(f => ({
+          id: f.id, name: f.name, addedAt: f.addedAt || '', driveId: f.driveId || '',
+          rows: f.rows || [], codRows: f.codRows || 0, nonCodRows: f.nonCodRows || 0
+        })),
+        codFiles: state.codFiles.map(f => ({
+          id: f.id, name: f.name, addedAt: f.addedAt || '', driveId: f.driveId || '',
+          sheetUsed: f.sheetUsed || '', meta: f.meta || {},
+          rows: f.rows || [], rowCount: f.rowCount || 0
+        })),
+        returnFiles: state.returnFiles.map(f => ({
+          id: f.id, name: f.name, addedAt: f.addedAt || '', driveId: f.driveId || '',
+          rows: f.rows || [], rowCount: f.rowCount || 0
+        }))
+      };
+    }
+
+    async function saveToStorage() {
+      const payload = buildStoragePayload();
+      // 1) Try IndexedDB
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(payload, 'savedData');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        console.warn('IndexedDB save fallback:', err);
+      }
+      // 2) Try localStorage fallback (fast & works in more contexts)
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('localStorage save skipped (size/quota):', err);
+      }
+      updateSavedBadge();
+    }
+
+    async function loadFromStorage() {
+      let saved = null;
+      // 1) Try IndexedDB first
+      try {
+        const db = await openDB();
+        saved = await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('savedData');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.warn('IndexedDB load failed, trying localStorage:', err);
+      }
+      // 2) Fallback to localStorage
+      if (!saved) {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (raw) saved = JSON.parse(raw);
+        } catch (err) {
+          console.warn('localStorage load failed:', err);
+        }
+      }
+      if (!saved) return false;
+
+      if (saved.config) {
+        state.config = { ...DEFAULT_CONFIG, ...saved.config };
+        syncConfigToInputs();
+      }
+      state.includeNonCod = Boolean(saved.includeNonCod);
+      if ($('toggleNonCod')) $('toggleNonCod').checked = state.includeNonCod;
+
+      state.syncUrl = (typeof saved.syncUrl === 'string' && saved.syncUrl.trim()) ? saved.syncUrl.trim() : DEFAULT_SYNC_URL;
+      state.autoSync = saved.autoSync !== undefined ? Boolean(saved.autoSync) : true;
+      state.lastSyncAt = saved.lastSyncAt || '';
+      state.dismissedDriveIds = Array.isArray(saved.dismissedDriveIds) ? saved.dismissedDriveIds : [];
+
+      if ($('inputSyncUrl')) $('inputSyncUrl').value = state.syncUrl;
+      if ($('toggleAutoSync')) $('toggleAutoSync').checked = state.autoSync;
+
+      state.pickupFiles = Array.isArray(saved.pickupFiles) ? saved.pickupFiles : [];
+      state.codFiles = Array.isArray(saved.codFiles) ? saved.codFiles : [];
+      state.returnFiles = Array.isArray(saved.returnFiles) ? saved.returnFiles : [];
+      updateSavedBadge();
+      return (state.pickupFiles.length + state.codFiles.length + state.returnFiles.length) > 0;
+    }
+
+    async function clearStorage() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete('savedData');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {}
+      try { localStorage.removeItem(LS_KEY); } catch (err) {}
+      updateSavedBadge();
+    }
+
+    function updateSavedBadge() {
+      const badge = $('savedStatusBadge');
+      if (!badge) return;
+      const count = state.pickupFiles.length + state.codFiles.length + state.returnFiles.length;
+      badge.classList.toggle('hidden', count === 0);
+    }
+
+    function exportDatabaseBackup() {
+      if (state.pickupFiles.length === 0 && state.codFiles.length === 0 && state.returnFiles.length === 0) {
+        showToast('ยังไม่มีข้อมูลในฐานข้อมูลสำหรับสำรอง', 'warning');
+        return;
+      }
+      const payload = buildStoragePayload();
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Flash_COD_Database_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์สำรองฐานข้อมูล (.json) สำเร็จ', 'success');
+    }
+
+    function importDatabaseBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || (!Array.isArray(data.pickupFiles) && !Array.isArray(data.codFiles) && !Array.isArray(data.returnFiles))) {
+            throw new Error('Invalid format');
+          }
+          state.pickupFiles = data.pickupFiles || [];
+          state.codFiles = data.codFiles || [];
+          state.returnFiles = data.returnFiles || [];
+          if (data.config) { state.config = { ...DEFAULT_CONFIG, ...data.config }; syncConfigToInputs(); }
+          state.includeNonCod = Boolean(data.includeNonCod);
+          if ($('toggleNonCod')) $('toggleNonCod').checked = state.includeNonCod;
+          if (data.syncUrl && !state.syncUrl) {
+            state.syncUrl = data.syncUrl;
+            if ($('inputSyncUrl')) $('inputSyncUrl').value = state.syncUrl;
+          }
+          reconcileAll();
+          await saveToStorage();
+          showToast(`กู้คืนฐานข้อมูลสำเร็จ (${state.pickupFiles.length + state.codFiles.length + state.returnFiles.length} ไฟล์)`, 'success');
+          switchTab('dashboard');
+        } catch (err) {
+          showToast('ไฟล์สำรองฐานข้อมูลไม่ถูกต้อง', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================================================
+    // Utility Helpers
+    // ==========================================================================
+    function refreshIcons() { if (window.lucide) lucide.createIcons(); }
+
+    function showToast(message, type = 'info') {
+      const tone = {
+        success: { ring: 'ring-mint/30', icon: 'circle-check', color: 'text-mint' },
+        error:   { ring: 'ring-coral/30', icon: 'circle-alert', color: 'text-coral' },
+        warning: { ring: 'ring-amber-400/30', icon: 'triangle-alert', color: 'text-amber-300' },
+        info:    { ring: 'ring-brand/30', icon: 'info', color: 'text-brand-soft' }
+      }[type] || { ring: 'ring-brand/30', icon: 'info', color: 'text-brand-soft' };
+
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl bg-ink-850/95 backdrop-blur-xl ring-1 ${tone.ring} shadow-2xl text-sm text-slate-200 transition-all duration-300 -translate-y-2 opacity-0`;
+      el.innerHTML = `<i data-lucide="${tone.icon}" class="w-4 h-4 mt-0.5 shrink-0 ${tone.color}"></i><span class="leading-snug">${escapeHtml(message)}</span>`;
+      $('toastContainer').appendChild(el);
+      refreshIcons();
+      requestAnimationFrame(() => el.classList.remove('-translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      const sign = num < 0 ? '-' : '';
+      return `${sign}฿${Math.abs(num).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatBaht0(val) {
+      const num = Number(val) || 0;
+      const sign = num < 0 ? '-' : '';
+      return `${sign}฿${Math.abs(num).toLocaleString('th-TH', { maximumFractionDigits: 0 })}`;
+    }
+
+    function formatInt(val) {
+      return (Number(val) || 0).toLocaleString('th-TH');
+    }
+
+    function normalizeTracking(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).trim().replace(/\s+/g, '').toUpperCase();
+    }
+
+    function parseAmount(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : val;
+      if (val === null || val === undefined) return 0;
+      const cleaned = String(val).replace(/[฿,\sบาทTHBthb]/g, '').trim();
+      if (!cleaned || cleaned === '-') return 0;
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    /** แปลงค่าวันที่จาก Excel / String (รองรับทั้งปี 4 หลัก YYYY และ 2 หลัก YY เช่น 20-11-26) ให้เป็น YYYY-MM-DD */
+    function normalizeDateKey(val) {
+      if (val === null || val === undefined || val === '') return '';
+
+      if (typeof val === 'number' && val > 20000 && val < 90000) {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) {
+          return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+        }
+      }
+
+      const str = String(val).trim();
+      if (!str || str === '-') return '';
+
+      // 1) YYYY-MM-DD หรือ YYYY/MM/DD (รองรับ พ.ศ. 4 หลัก)
+      let m = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) {
+        let year = parseInt(m[1], 10);
+        if (year > 2400) year -= 543;
+        return `${year}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      }
+
+      // 2) DD-MM-YYYY หรือ DD/MM/YYYY (รองรับ พ.ศ. 4 หลัก)
+      m = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (m) {
+        let year = parseInt(m[3], 10);
+        if (year > 2400) year -= 543;
+        return `${year}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+      }
+
+      // 3) DD-MM-YY หรือ DD/MM/YY (เช่น 20-11-26 17:51 หรือ 20/11/69)
+      m = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2})(?:\s|$)/);
+      if (m) {
+        let yy = parseInt(m[3], 10);
+        // หากเป็นเลข พ.ศ. 2 หลัก (เช่น 68, 69 -> 2568, 2569) แปลงเป็น ค.ศ.
+        let year = yy >= 55 ? (2500 + yy - 543) : (2000 + yy);
+        return `${year}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+      }
+
+      return str.split(' ')[0];
+    }
+
+    function formatDisplayDate(dateKey) {
+      if (!dateKey || dateKey === '-') return '-';
+      const m = String(dateKey).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+      return dateKey;
+    }
+
+    function formatShortDate(dateKey) {
+      const m = String(dateKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return dateKey || '-';
+      const d = new Date(+m[1], +m[2] - 1, +m[3]);
+      return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+    }
+
+    function formatWeekday(dateKey) {
+      const m = String(dateKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return '';
+      return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('th-TH', { weekday: 'long' });
+    }
+
+    function calcPendingDays(pickupDateKey) {
+      if (!pickupDateKey) return null;
+      const m = String(pickupDateKey).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      const pickupDt = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffMs = today.getTime() - pickupDt.getTime();
+      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      return days >= 0 ? days : 0;
+    }
+
+    function agingBucket(days) {
+      if (days === null || days === undefined) return 'na';
+      if (days <= 3) return 'a';
+      if (days <= 7) return 'b';
+      return 'c';
+    }
+
+    function copyToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`คัดลอกเลขพัสดุ ${text} แล้ว`, 'success');
+      } catch (err) {
+        showToast('ไม่สามารถคัดลอกข้อความได้', 'error');
+      }
+    }
+
+    function hexA(hex, a) {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    }
+
+    function findColIndex(headers, targetName, fallbackKeywords = []) {
+      const clean = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const normHeaders = headers.map(clean);
+      const target = clean(targetName);
+
+      if (target) {
+        let idx = normHeaders.findIndex(h => h === target);
+        if (idx !== -1) return idx;
+        idx = normHeaders.findIndex(h => h.includes(target));
+        if (idx !== -1) return idx;
+      }
+
+      for (const kw of fallbackKeywords) {
+        const k = clean(kw);
+        const idx = normHeaders.findIndex(h => h === k || h.includes(k));
+        if (idx !== -1) return idx;
+      }
+      return -1;
+    }
+
+    function findHeaderRowIndex(aoa, trackingTarget, fallbackKeywords) {
+      const limit = Math.min(aoa.length, 25);
+      for (let r = 0; r < limit; r++) {
+        const row = aoa[r];
+        if (!Array.isArray(row)) continue;
+        if (findColIndex(row, trackingTarget, fallbackKeywords) !== -1) {
+          return r;
+        }
+      }
+      for (let r = 0; r < limit; r++) {
+        const row = aoa[r];
+        if (Array.isArray(row) && row.filter(c => String(c || '').trim() !== '').length >= 3) {
+          return r;
+        }
+      }
+      return 0;
+    }
+
+    // ==========================================================================
+    // Flash Express Template Parsers
+    // ==========================================================================
+    function updateSheetRange(sheet) {
+      if (!sheet) return;
+      let maxR = 0, maxC = 0, found = false;
+      for (const key of Object.keys(sheet)) {
+        if (key[0] === '!') continue;
+        const cell = XLSX.utils.decode_cell(key);
+        if (cell && typeof cell.r === 'number' && typeof cell.c === 'number') {
+          if (cell.r > maxR) maxR = cell.r;
+          if (cell.c > maxC) maxC = cell.c;
+          found = true;
+        }
+      }
+      if (found) {
+        sheet['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+      }
+    }
+
+    function sheetToAoa(sheet) {
+      if (!sheet) return [];
+      updateSheetRange(sheet);
+      return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    }
+
+    function extractRemittanceCoverMeta(workbook) {
+      const meta = { no: '', date: '', dueDate: '' };
+      const coverSheetName = workbook.SheetNames.find(n =>
+        n.toLowerCase().replace(/\s+/g, '').includes('codremittance') ||
+        n.toLowerCase().includes('remittance')
+      );
+      if (!coverSheetName) return meta;
+
+      const sheet = workbook.Sheets[coverSheetName];
+      const aoa = sheetToAoa(sheet);
+
+      for (let r = 0; r < Math.min(aoa.length, 30); r++) {
+        const row = aoa[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          const cellText = String(row[c] || '').trim();
+          const lower = cellText.toLowerCase();
+
+          const getNextNonEmpty = () => {
+            for (let k = c + 1; k < Math.min(row.length, c + 5); k++) {
+              const v = row[k];
+              if (v !== null && v !== undefined && String(v).trim() !== '' && String(v).trim() !== ':') {
+                return v;
+              }
+            }
+            return '';
+          };
+
+          if (!meta.no && (lower === 'no.' || lower === 'no' || lower.startsWith('no.:') || lower.includes('เลขที่'))) {
+            const val = cellText.includes(':') && cellText.split(':')[1].trim()
+              ? cellText.split(':').slice(1).join(':').trim()
+              : getNextNonEmpty();
+            if (val) meta.no = String(val).trim();
+          } else if (!meta.dueDate && (lower.includes('due date') || lower.includes('กำหนดโอน') || lower.includes('transfer'))) {
+            const val = cellText.includes(':') && cellText.split(':')[1].trim()
+              ? cellText.split(':').slice(1).join(':').trim()
+              : getNextNonEmpty();
+            if (val) meta.dueDate = formatDisplayDate(normalizeDateKey(val));
+          } else if (!meta.date && (lower === 'date' || lower === 'date:' || lower.startsWith('date :'))) {
+            const val = cellText.includes(':') && cellText.split(':')[1].trim()
+              ? cellText.split(':').slice(1).join(':').trim()
+              : getNextNonEmpty();
+            if (val) meta.date = formatDisplayDate(normalizeDateKey(val));
+          }
+        }
+      }
+      return meta;
+    }
+
+    function detectCodDetailSheetName(workbook) {
+      const target = state.config.codSheet.trim().toLowerCase();
+      let found = workbook.SheetNames.find(n => n.trim().toLowerCase() === target);
+      if (found) return found;
+      found = workbook.SheetNames.find(n => n.toLowerCase().includes('detail'));
+      if (found) return found;
+      if (workbook.SheetNames.length >= 2) return workbook.SheetNames[1];
+      return workbook.SheetNames[0];
+    }
+
+    // ==========================================================================
+    // File Staging & Confirm Upload (เลือกไฟล์ก่อน -> กดยืนยันอัปโหลดเข้าฐานข้อมูล)
+    // ==========================================================================
+    function parsePickupWorkbook(workbook, fileName) {
+      const cfg = state.config;
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const aoa = sheetToAoa(sheet);
+
+      const headerIdx = findHeaderRowIndex(aoa, cfg.pickTracking, ['tracking number', 'tracking', 'เลขพัสดุ', 'pno']);
+      const headers = aoa[headerIdx] || [];
+
+      const colTrack = findColIndex(headers, cfg.pickTracking, ['tracking number', 'tracking no', 'tracking', 'เลขพัสดุ', 'pno']);
+      const colCod = findColIndex(headers, cfg.pickCod, ['cod amount', 'cod', 'ยอด cod', 'เก็บเงินปลายทาง']);
+      const colDate = findColIndex(headers, cfg.pickDate, ['pickup date', 'วันที่ส่ง', 'date']);
+      const colConsignee = findColIndex(headers, cfg.pickConsignee, ['consignee', 'recipient', 'ผู้รับ', 'ชื่อลูกค้า']);
+      const colPhone = findColIndex(headers, cfg.pickPhone, ['phone', 'tel', 'เบอร์โทร']);
+      const colCharge = findColIndex(headers, cfg.pickCharge, ['total charge', 'freight', 'ค่าขนส่ง']);
+
+      const rows = [];
+      let codRows = 0, nonCodRows = 0;
+
+      for (let r = headerIdx + 1; r < aoa.length; r++) {
+        const row = aoa[r];
+        if (!Array.isArray(row)) continue;
+
+        const rawDate = colDate !== -1 ? String(row[colDate] || '').trim() : '';
+        if (/^(total|sum|รวม|ยอดรวม)/i.test(rawDate)) continue;
+
+        const tracking = colTrack !== -1 ? normalizeTracking(row[colTrack]) : '';
+        if (!tracking || /^(total|sum|รวม)/i.test(tracking)) continue;
+
+        const codAmount = colCod !== -1 ? parseAmount(row[colCod]) : 0;
+        const totalCharge = colCharge !== -1 ? parseAmount(row[colCharge]) : 0;
+        const pickupDate = colDate !== -1 ? normalizeDateKey(row[colDate]) : '';
+        const consignee = colConsignee !== -1 ? String(row[colConsignee] || '').trim() : '';
+        const phone = colPhone !== -1 ? String(row[colPhone] || '').trim() : '';
+
+        const isNonCod = codAmount <= 0;
+        if (isNonCod) nonCodRows++; else codRows++;
+
+        rows.push({
+          tracking, pickupDate, consignee: consignee || '-', phone: phone || '',
+          expectedCod: codAmount, totalCharge, isNonCod
+        });
+      }
+
+      return {
+        id: `pickup_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: fileName,
+        addedAt: new Date().toLocaleDateString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        rows, codRows, nonCodRows
+      };
+    }
+
+    function parseCodWorkbook(workbook, fileName) {
+      const cfg = state.config;
+      const meta = extractRemittanceCoverMeta(workbook);
+      const detailSheetName = detectCodDetailSheetName(workbook);
+      const sheet = workbook.Sheets[detailSheetName];
+      const aoa = sheetToAoa(sheet);
+
+      const headerIdx = findHeaderRowIndex(aoa, cfg.codTracking, ['tracking no', 'tracking', 'เลขพัสดุ', 'pno']);
+      const headers = aoa[headerIdx] || [];
+
+      const colTrack = findColIndex(headers, cfg.codTracking, ['tracking no', 'tracking number', 'tracking', 'เลขพัสดุ', 'pno']);
+      const colAmount = findColIndex(headers, cfg.codAmount, ['cod amount', 'amount', 'ยอดเงินเข้า', 'ยอดโอน']);
+      const colRecipient = findColIndex(headers, cfg.codRecipient, ['recipient name', 'consignee', 'ผู้รับ']);
+      const colPickupDate = findColIndex(headers, cfg.codPickupDate, ['picked up date', 'pickup date', 'วันที่ส่ง']);
+      const colDestDate = findColIndex(headers, cfg.codDestDate, ['destination date', 'วันที่เซ็นรับ', 'sign date']);
+
+      const rows = [];
+      for (let r = headerIdx + 1; r < aoa.length; r++) {
+        const row = aoa[r];
+        if (!Array.isArray(row)) continue;
+
+        const firstCell = String(row[0] || '').trim();
+        if (/^(total|sum|รวม|ยอดรวม)/i.test(firstCell)) continue;
+
+        const tracking = colTrack !== -1 ? normalizeTracking(row[colTrack]) : '';
+        if (!tracking || /^(total|sum|รวม)/i.test(tracking)) continue;
+
+        const amount = colAmount !== -1 ? parseAmount(row[colAmount]) : 0;
+        const recipient = colRecipient !== -1 ? String(row[colRecipient] || '').trim() : '';
+        const pickedUpDate = colPickupDate !== -1 ? normalizeDateKey(row[colPickupDate]) : '';
+        const destDate = colDestDate !== -1 ? normalizeDateKey(row[colDestDate]) : '';
+
+        rows.push({ tracking, amount, recipient: recipient || '-', pickedUpDate, destDate });
+      }
+
+      return {
+        id: `cod_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: fileName,
+        addedAt: new Date().toLocaleDateString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        sheetUsed: detailSheetName,
+        meta,
+        rows,
+        rowCount: rows.length
+      };
+    }
+
+    function parseReturnWorkbook(workbook, fileName) {
+      const cfg = state.config;
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const aoa = sheetToAoa(sheet);
+
+      const headerIdx = findHeaderRowIndex(aoa, cfg.retOutbound, ['เลขพัสดุขาไป', 'outbound', 'tracking number', 'tracking', 'pno']);
+      const headers = aoa[headerIdx] || [];
+
+      const colOutbound = findColIndex(headers, cfg.retOutbound, ['เลขพัสดุขาไป', 'outbound', 'tracking number', 'tracking no', 'pno']);
+      const colReturn = findColIndex(headers, cfg.retReturnTrack, ['เลขพัสดุขาตีกลับ', 'return tracking', 'ขาตีกลับ', 'return pno']);
+      const colSign = findColIndex(headers, cfg.retSignDate, ['เวลาเซ็นรับ', 'วันที่เซ็นรับ', 'sign time', 'return date', 'date']);
+      const colClaim = findColIndex(headers, cfg.retClaimUrl, ['ลิงก์ร้องเรียน', 'claim', 'link', 'url']);
+      const colPhone = findColIndex(headers, 'เบอร์โทร', ['เบอร์โทร', 'phone', 'tel']);
+
+      const rows = [];
+      for (let r = headerIdx + 1; r < aoa.length; r++) {
+        const row = aoa[r];
+        if (!Array.isArray(row)) continue;
+
+        const outboundTracking = colOutbound !== -1 ? normalizeTracking(row[colOutbound]) : '';
+        if (!outboundTracking || /^(total|sum|รวม)/i.test(outboundTracking)) continue;
+
+        const returnTracking = colReturn !== -1 ? normalizeTracking(row[colReturn]) : '';
+        const signDate = colSign !== -1 ? normalizeDateKey(row[colSign]) : '';
+        const claimUrl = colClaim !== -1 ? String(row[colClaim] || '').trim() : '';
+        const phone = colPhone !== -1 ? String(row[colPhone] || '').trim() : '';
+
+        rows.push({
+          tracking: outboundTracking,
+          returnTracking,
+          signDate,
+          claimUrl,
+          phone
+        });
+      }
+
+      return {
+        id: `return_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: fileName,
+        addedAt: new Date().toLocaleDateString('th-TH', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        rows,
+        rowCount: rows.length
+      };
+    }
+
+    function stageFiles(fileList, side) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      const validExts = ['.xlsx', '.xls', '.csv'];
+      const targetQueue = side === 'pickup' ? state.stagedPickup : (side === 'cod' ? state.stagedCod : state.stagedReturn);
+      let added = 0;
+
+      files.forEach(f => {
+        if (!validExts.some(ext => f.name.toLowerCase().endsWith(ext))) {
+          showToast(`ข้ามไฟล์ ${f.name} (รองรับเฉพาะ .xlsx, .xls, .csv)`, 'warning');
+          return;
+        }
+        const existsIdx = targetQueue.findIndex(item => item.file.name === f.name);
+        const entry = { id: `stg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, file: f };
+        if (existsIdx !== -1) targetQueue[existsIdx] = entry;
+        else targetQueue.push(entry);
+        added++;
+      });
+
+      if (added > 0) {
+        renderStagedLists();
+        showToast(`เลือกไฟล์แล้ว ${added} ไฟล์ — กด "ยืนยันอัปโหลดเข้าฐานข้อมูล" เพื่อบันทึก`, 'info');
+      }
+    }
+
+    function removeStagedFile(side, id) {
+      if (side === 'pickup') state.stagedPickup = state.stagedPickup.filter(x => x.id !== id);
+      else if (side === 'cod') state.stagedCod = state.stagedCod.filter(x => x.id !== id);
+      else state.stagedReturn = state.stagedReturn.filter(x => x.id !== id);
+      renderStagedLists();
+    }
+
+    function clearStagedFiles() {
+      state.stagedPickup = [];
+      state.stagedCod = [];
+      state.stagedReturn = [];
+      renderStagedLists();
+    }
+
+    function renderStagedLists() {
+      const pList = state.stagedPickup, cList = state.stagedCod, rList = state.stagedReturn;
+      const totalStaged = pList.length + cList.length + rList.length;
+
+      $('stagedPickupBadge').textContent = `รออัปโหลด ${pList.length}`;
+      $('stagedPickupBadge').classList.toggle('hidden', pList.length === 0);
+      $('stagedPickupList').innerHTML = pList.map(item => `
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs">
+          <span class="truncate text-indigo-100" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</span>
+          <button type="button" data-remove-staged="pickup" data-staged-id="${item.id}" class="text-slate-400 hover:text-coral p-0.5 cursor-pointer shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>`).join('');
+
+      $('stagedCodBadge').textContent = `รออัปโหลด ${cList.length}`;
+      $('stagedCodBadge').classList.toggle('hidden', cList.length === 0);
+      $('stagedCodList').innerHTML = cList.map(item => `
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-mint/30 bg-mint/10 px-3 py-1.5 text-xs">
+          <span class="truncate text-emerald-100" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</span>
+          <button type="button" data-remove-staged="cod" data-staged-id="${item.id}" class="text-slate-400 hover:text-coral p-0.5 cursor-pointer shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>`).join('');
+
+      $('stagedReturnBadge').textContent = `รออัปโหลด ${rList.length}`;
+      $('stagedReturnBadge').classList.toggle('hidden', rList.length === 0);
+      $('stagedReturnList').innerHTML = rList.map(item => `
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-violetx/30 bg-violetx/10 px-3 py-1.5 text-xs">
+          <span class="truncate text-purple-100" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</span>
+          <button type="button" data-remove-staged="return" data-staged-id="${item.id}" class="text-slate-400 hover:text-coral p-0.5 cursor-pointer shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>`).join('');
+
+      $('confirmUploadBar').classList.toggle('hidden', totalStaged === 0);
+      $('stagedSummaryTitle').textContent = `เลือกไฟล์แล้ว ${totalStaged} ไฟล์ รอยืนยัน`;
+      refreshIcons();
+    }
+
+    function readFileAsWorkbook(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            resolve(wb);
+          } catch (err) { reject(err); }
+        };
+        reader.onerror = () => reject(new Error('Read error'));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function confirmStagedUpload() {
+      const total = state.stagedPickup.length + state.stagedCod.length + state.stagedReturn.length;
+      if (total === 0) return;
+
+      const btn = $('btnConfirmUpload');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>กำลังนำเข้า...`;
+      refreshIcons();
+
+      let ok = 0;
+
+      for (const item of state.stagedPickup) {
+        try {
+          const wb = await readFileAsWorkbook(item.file);
+          const parsed = parsePickupWorkbook(wb, item.file.name);
+          const idx = state.pickupFiles.findIndex(f => f.name === parsed.name);
+          if (idx !== -1) state.pickupFiles[idx] = parsed;
+          else state.pickupFiles.push(parsed);
+          ok++;
+        } catch (err) {
+          console.error(err);
+          showToast(`อ่านไฟล์ ${item.file.name} ไม่สำเร็จ`, 'error');
+        }
+      }
+
+      for (const item of state.stagedCod) {
+        try {
+          const wb = await readFileAsWorkbook(item.file);
+          const parsed = parseCodWorkbook(wb, item.file.name);
+          const idx = state.codFiles.findIndex(f => f.name === parsed.name);
+          if (idx !== -1) state.codFiles[idx] = parsed;
+          else state.codFiles.push(parsed);
+          ok++;
+        } catch (err) {
+          console.error(err);
+          showToast(`อ่านไฟล์ ${item.file.name} ไม่สำเร็จ`, 'error');
+        }
+      }
+
+      for (const item of state.stagedReturn) {
+        try {
+          const wb = await readFileAsWorkbook(item.file);
+          const parsed = parseReturnWorkbook(wb, item.file.name);
+          const idx = state.returnFiles.findIndex(f => f.name === parsed.name);
+          if (idx !== -1) state.returnFiles[idx] = parsed;
+          else state.returnFiles.push(parsed);
+          ok++;
+        } catch (err) {
+          console.error(err);
+          showToast(`อ่านไฟล์ ${item.file.name} ไม่สำเร็จ`, 'error');
+        }
+      }
+
+      clearStagedFiles();
+      btn.disabled = false;
+      btn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i>ยืนยันอัปโหลดเข้าฐานข้อมูล`;
+
+      reconcileAll();
+      await saveToStorage();
+
+      if (ok > 0) {
+        showToast(`บันทึกเข้าฐานข้อมูลสำเร็จ ${ok} ไฟล์`, 'success');
+        switchTab('dashboard');
+      }
+    }
+
+    async function removeFile(side, fileId) {
+      const list = side === 'pickup' ? state.pickupFiles : (side === 'cod' ? state.codFiles : state.returnFiles);
+      const target = list.find(f => f.id === fileId);
+      if (target && target.driveId && !state.dismissedDriveIds.includes(target.driveId)) {
+        state.dismissedDriveIds.push(target.driveId);
+      }
+      if (side === 'pickup') state.pickupFiles = state.pickupFiles.filter(f => f.id !== fileId);
+      else if (side === 'cod') state.codFiles = state.codFiles.filter(f => f.id !== fileId);
+      else state.returnFiles = state.returnFiles.filter(f => f.id !== fileId);
+      reconcileAll();
+      updateSyncUI();
+      await saveToStorage();
+      showToast('ลบไฟล์ออกจากฐานข้อมูลแล้ว', 'info');
+    }
+
+    // ==========================================================================
+    // Auto-Sync from Gmail / Google Drive (Google Apps Script Web App)
+    // ==========================================================================
+    function base64ToUint8Array(base64) {
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function updateSyncUI(customStatusText = '') {
+      const hasUrl = Boolean(state.syncUrl && state.syncUrl.trim());
+      if ($('syncConnectedBadge')) $('syncConnectedBadge').classList.toggle('hidden', !hasUrl);
+
+      if ($('syncStatusText')) {
+        if (customStatusText) {
+          $('syncStatusText').textContent = customStatusText;
+        } else if (hasUrl) {
+          $('syncStatusText').textContent = state.lastSyncAt
+            ? `ซิงก์ล่าสุดเมื่อ ${state.lastSyncAt}`
+            : 'เชื่อมต่อลิงก์แล้ว พร้อมดึงข้อมูลจาก Gmail / Google Drive';
+        } else {
+          $('syncStatusText').textContent = 'วางลิงก์ Web App URL จาก Google Apps Script เพื่อดึงไฟล์แนบ Flash จาก Gmail อัตโนมัติ';
+        }
+      }
+
+      const dCount = (state.dismissedDriveIds || []).length;
+      if ($('btnResetDismissed')) $('btnResetDismissed').classList.toggle('hidden', dCount === 0);
+      if ($('dismissedCount')) $('dismissedCount').textContent = formatInt(dCount);
+
+      // Spin icons when syncing
+      [$('topSyncIcon'), $('cardSyncIcon')].forEach(ic => {
+        if (ic) ic.classList.toggle('animate-spin', state.isSyncing);
+      });
+      if ($('btnSyncNow')) $('btnSyncNow').disabled = state.isSyncing;
+      if ($('btnTopSync')) $('btnTopSync').disabled = state.isSyncing;
+    }
+
+    async function syncFromGoogleDrive(triggerGmail = true, silent = false) {
+      const url = (state.syncUrl || '').trim();
+      if (!url) {
+        if (!silent) {
+          switchTab('upload');
+          setTimeout(() => $('inputSyncUrl')?.focus(), 100);
+          showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนซิงก์', 'warning');
+        }
+        return;
+      }
+      if (state.isSyncing) return;
+
+      state.isSyncing = true;
+      updateSyncUI('กำลังตรวจสอบอีเมลใหม่และรายการไฟล์ใน Google Drive...');
+
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const listRes = await fetch(`${url}${sep}action=${triggerGmail ? 'sync' : 'list'}&_t=${Date.now()}`);
+        if (!listRes.ok) throw new Error(`HTTP ${listRes.status}`);
+        const listData = await listRes.json();
+        if (!listData || listData.ok === false) {
+          throw new Error(listData?.error || 'Apps Script ส่งค่าผิดพลาด');
+        }
+
+        const remoteFiles = Array.isArray(listData.files) ? listData.files : [];
+        const existingDriveIds = new Set([
+          ...state.pickupFiles.map(f => f.driveId).filter(Boolean),
+          ...state.codFiles.map(f => f.driveId).filter(Boolean),
+          ...state.returnFiles.map(f => f.driveId).filter(Boolean),
+          ...(state.dismissedDriveIds || [])
+        ]);
+        const existingNames = new Set([
+          ...state.pickupFiles.map(f => f.name),
+          ...state.codFiles.map(f => f.name),
+          ...state.returnFiles.map(f => f.name)
+        ]);
+
+        const newFiles = remoteFiles.filter(f => !existingDriveIds.has(f.id) && !existingNames.has(f.name));
+
+        let importedCount = 0;
+        for (let i = 0; i < newFiles.length; i++) {
+          const rf = newFiles[i];
+          updateSyncUI(`กำลังดาวน์โหลดไฟล์ใหม่ (${i + 1}/${newFiles.length}): ${rf.name}`);
+
+          const dlRes = await fetch(`${url}${sep}action=download&id=${encodeURIComponent(rf.id)}&_t=${Date.now()}`);
+          if (!dlRes.ok) continue;
+          const dlData = await dlRes.json();
+          if (!dlData || !dlData.base64) continue;
+
+          try {
+            const bytes = base64ToUint8Array(dlData.base64);
+            const wb = XLSX.read(bytes, { type: 'array' });
+
+            let side = rf.side;
+            if (side !== 'cod' && side !== 'pickup' && side !== 'return') {
+              if (/return|ตีกลับ/i.test(rf.name)) {
+                side = 'return';
+              } else if (wb.SheetNames.some(n => /cod|detail|remittance/i.test(n))) {
+                side = 'cod';
+              } else {
+                const firstAoa = sheetToAoa(wb.Sheets[wb.SheetNames[0]]);
+                const headText = (firstAoa[0] || []).join(' ');
+                side = /เลขพัสดุขาตีกลับ|เลขพัสดุขาไป|return/i.test(headText) ? 'return' : 'pickup';
+              }
+            }
+
+            if (side === 'cod') {
+              const parsed = parseCodWorkbook(wb, rf.name);
+              parsed.driveId = rf.id;
+              state.codFiles.push(parsed);
+            } else if (side === 'return') {
+              const parsed = parseReturnWorkbook(wb, rf.name);
+              parsed.driveId = rf.id;
+              state.returnFiles.push(parsed);
+            } else {
+              const parsed = parsePickupWorkbook(wb, rf.name);
+              parsed.driveId = rf.id;
+              state.pickupFiles.push(parsed);
+            }
+            importedCount++;
+          } catch (parseErr) {
+            console.error('Parse error for synced file:', rf.name, parseErr);
+          }
+        }
+
+        state.lastSyncAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) +
+          ' น. (' + new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ')';
+
+        if (importedCount > 0) {
+          reconcileAll();
+          await saveToStorage();
+          showToast(`ซิงก์ข้อมูลใหม่จาก Gmail/Drive สำเร็จ ${importedCount} ไฟล์`, 'success');
+          if (state.activeTab === 'upload') switchTab('dashboard');
+        } else {
+          await saveToStorage();
+          if (!silent) showToast('ข้อมูลเป็นปัจจุบันแล้ว (ไม่พบไฟล์ใหม่ใน Gmail/Drive)', 'info');
+        }
+      } catch (err) {
+        console.error('Sync error:', err);
+        if (!silent) showToast(`ซิงก์ไม่สำเร็จ: ${err.message || 'ตรวจสอบลิงก์และสิทธิ์ Web App'}`, 'error');
+      } finally {
+        state.isSyncing = false;
+        updateSyncUI();
+      }
+    }
+
+    // ==========================================================================
+    // Core Reconciliation Engine (ประมวลผลจากฐานข้อมูลที่บันทึกสะสมไว้)
+    // ==========================================================================
+    function reconcileAll() {
+      const pickupMap = new Map();
+      let totalPickupCodBoxes = 0;
+      let totalPickupNonCodBoxes = 0;
+      let totalDuplicatePickupSkipped = 0;
+
+      // 1. Pickup DB
+      state.pickupFiles.forEach(fileObj => {
+        let fileDup = 0;
+        (fileObj.rows || []).forEach(r => {
+          if (pickupMap.has(r.tracking)) {
+            fileDup++;
+            totalDuplicatePickupSkipped++;
+            return;
+          }
+          if (r.isNonCod) totalPickupNonCodBoxes++;
+          else totalPickupCodBoxes++;
+          pickupMap.set(r.tracking, { ...r, pickupFile: fileObj.name });
+        });
+        fileObj.duplicateSkipped = fileDup;
+      });
+
+      // 2. COD Remittance DB
+      const codMap = new Map();
+      let totalCodRowsRead = 0;
+
+      state.codFiles.forEach(fileObj => {
+        const meta = fileObj.meta || {};
+        const refLabel = meta.no ? `${meta.no} (${fileObj.name})` : fileObj.name;
+
+        (fileObj.rows || []).forEach(r => {
+          totalCodRowsRead++;
+          if (codMap.has(r.tracking)) {
+            const ex = codMap.get(r.tracking);
+            ex.amount += r.amount;
+            ex.transfersCount += 1;
+            if (r.destDate && !ex.destDate) ex.destDate = r.destDate;
+            if (!ex.files.includes(refLabel)) ex.files.push(refLabel);
+          } else {
+            codMap.set(r.tracking, {
+              tracking: r.tracking,
+              amount: r.amount,
+              recipient: r.recipient || '-',
+              pickedUpDate: r.pickedUpDate || '',
+              destDate: r.destDate || '',
+              transfersCount: 1,
+              files: [refLabel]
+            });
+          }
+        });
+      });
+
+      // 3. Return List DB
+      const returnMap = new Map();
+      let totalReturnRowsRead = 0;
+
+      state.returnFiles.forEach(fileObj => {
+        (fileObj.rows || []).forEach(r => {
+          if (!r.tracking) return;
+          totalReturnRowsRead++;
+          if (!returnMap.has(r.tracking)) {
+            returnMap.set(r.tracking, {
+              tracking: r.tracking,
+              returnTracking: r.returnTracking || '',
+              signDate: r.signDate || '',
+              claimUrl: r.claimUrl || '',
+              phone: r.phone || '',
+              fileName: fileObj.name
+            });
+          }
+        });
+      });
+
+      renderUploadedFileLists(totalPickupCodBoxes, totalPickupNonCodBoxes, totalDuplicatePickupSkipped, totalCodRowsRead, totalReturnRowsRead);
+
+      if (state.pickupFiles.length === 0 && state.codFiles.length === 0 && state.returnFiles.length === 0) {
+        state.allItems = [];
+        state.dailySummary = [];
+        state.activeDate = null;
+        state.agingFilter = null;
+        renderAll();
+        return;
+      }
+
+      // 4. Match
+      const results = [];
+      const matchedCodKeys = new Set();
+      const matchedReturnKeys = new Set();
+      const TOLERANCE = 0.01;
+
+      for (const [tracking, pick] of pickupMap.entries()) {
+        if (pick.isNonCod && !state.includeNonCod) continue;
+
+        const cod = codMap.get(tracking);
+        const ret = returnMap.get(tracking);
+
+        if (cod) {
+          matchedCodKeys.add(tracking);
+          const diff = cod.amount - pick.expectedCod;
+          const isMatched = Math.abs(diff) < TOLERANCE;
+          results.push({
+            tracking,
+            pickupDate: pick.pickupDate || cod.pickedUpDate || '',
+            consignee: pick.consignee !== '-' ? pick.consignee : cod.recipient,
+            phone: pick.phone,
+            expectedCod: pick.expectedCod,
+            actualCod: cod.amount,
+            diff: isMatched ? 0 : diff,
+            totalCharge: pick.totalCharge,
+            destDate: cod.destDate || '',
+            status: isMatched ? 'matched' : 'mismatch',
+            isNonCod: pick.isNonCod,
+            refFiles: cod.files.join(', '),
+            transfersCount: cod.transfersCount,
+            pendingDays: 0
+          });
+        } else if (ret) {
+          // พัสดุตีกลับ -> นำออกจากการคำนวณยอดค้างรับและยอดที่ต้องได้รับเงิน
+          matchedReturnKeys.add(tracking);
+          results.push({
+            tracking,
+            pickupDate: pick.pickupDate || ret.signDate || '',
+            consignee: pick.consignee,
+            phone: pick.phone || ret.phone || '',
+            expectedCod: pick.expectedCod,
+            actualCod: 0,
+            diff: 0,
+            totalCharge: pick.totalCharge,
+            destDate: ret.signDate || '',
+            status: 'returned',
+            isNonCod: pick.isNonCod,
+            returnTracking: ret.returnTracking,
+            claimUrl: ret.claimUrl,
+            refFiles: ret.fileName,
+            transfersCount: 0,
+            pendingDays: 0
+          });
+        } else if (pick.isNonCod) {
+          results.push({
+            tracking,
+            pickupDate: pick.pickupDate,
+            consignee: pick.consignee,
+            phone: pick.phone,
+            expectedCod: 0,
+            actualCod: 0,
+            diff: 0,
+            totalCharge: pick.totalCharge,
+            destDate: '',
+            status: 'matched',
+            isNonCod: true,
+            refFiles: pick.pickupFile,
+            transfersCount: 0,
+            pendingDays: 0
+          });
+        } else {
+          results.push({
+            tracking,
+            pickupDate: pick.pickupDate,
+            consignee: pick.consignee,
+            phone: pick.phone,
+            expectedCod: pick.expectedCod,
+            actualCod: 0,
+            diff: -pick.expectedCod,
+            totalCharge: pick.totalCharge,
+            destDate: '',
+            status: 'pending',
+            isNonCod: false,
+            refFiles: pick.pickupFile,
+            transfersCount: 0,
+            pendingDays: calcPendingDays(pick.pickupDate)
+          });
+        }
+      }
+
+      // 5. Extra (in COD report but not in Pickup)
+      for (const [tracking, cod] of codMap.entries()) {
+        if (matchedCodKeys.has(tracking)) continue;
+        if (pickupMap.has(tracking)) continue;
+        results.push({
+          tracking,
+          pickupDate: cod.pickedUpDate || '',
+          consignee: cod.recipient || '(ไม่พบในไฟล์ส่ง)',
+          phone: '',
+          expectedCod: 0,
+          actualCod: cod.amount,
+          diff: cod.amount,
+          totalCharge: 0,
+          destDate: cod.destDate || '',
+          status: 'extra',
+          isNonCod: false,
+          refFiles: cod.files.join(', '),
+          transfersCount: cod.transfersCount,
+          pendingDays: 0
+        });
+      }
+
+      // 6. Returned parcels not yet found in Pickup List (still show on Dashboard & Detail)
+      for (const [tracking, ret] of returnMap.entries()) {
+        if (matchedReturnKeys.has(tracking)) continue;
+        if (pickupMap.has(tracking)) continue;
+        results.push({
+          tracking,
+          pickupDate: '',
+          consignee: '(ตีกลับ · ยังไม่พบในไฟล์ส่ง)',
+          phone: ret.phone || '',
+          expectedCod: 0,
+          actualCod: 0,
+          diff: 0,
+          totalCharge: 0,
+          destDate: ret.signDate || '',
+          status: 'returned',
+          isNonCod: false,
+          returnTracking: ret.returnTracking,
+          claimUrl: ret.claimUrl,
+          refFiles: ret.fileName,
+          transfersCount: 0,
+          pendingDays: 0
+        });
+      }
+
+      state.allItems = results;
+      buildDailySummary();
+      renderAll();
+    }
+
+    // ==========================================================================
+    // Render Orchestration
+    // ==========================================================================
+    function hasAnyFile() { return state.pickupFiles.length > 0 || state.codFiles.length > 0 || state.returnFiles.length > 0; }
+
+    function renderAll() {
+      togglePanelEmptyStates();
+      computeKPIs();
+      renderKPIs();
+      renderDailyTable();
+      updateTabCounts();
+      renderFilterChips();
+      applyFiltersSortAndRender();
+      renderOldestPending();
+      updateNavBadges();
+      updateReadyBanner();
+      if (state.activeTab === 'dashboard') renderCharts();
+      refreshIcons();
+    }
+
+    function emptyPanelHTML() {
+      return `
+        <div class="card p-10 sm:p-14 text-center max-w-2xl mx-auto">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-brand/25 to-cyanx/10 ring-1 ring-brand/30 text-brand-soft flex items-center justify-center">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <h3 class="mt-4 text-lg font-semibold text-white">ยังไม่มีข้อมูลให้แสดง</h3>
+          <p class="mt-1 text-sm text-slate-400">นำเข้าไฟล์ Pickup List และ COD Remittance ก่อน หรือทดลองด้วยข้อมูลตัวอย่าง</p>
+          <div class="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" data-goto="upload" class="btn btn-ghost text-sm px-4 py-2"><i data-lucide="upload-cloud" class="w-4 h-4"></i>ไปที่นำเข้าไฟล์</button>
+            <button type="button" data-action="demo" class="btn btn-primary text-sm px-4 py-2"><i data-lucide="sparkles" class="w-4 h-4"></i>โหลดข้อมูลตัวอย่าง</button>
+          </div>
+        </div>`;
+    }
+
+    function togglePanelEmptyStates() {
+      const empty = !hasAnyFile();
+      document.querySelectorAll('[data-panel]').forEach(panel => {
+        const e = panel.querySelector('.panel-empty');
+        const c = panel.querySelector('.panel-content');
+        if (!e || !c) return;
+        if (empty) { e.innerHTML = emptyPanelHTML(); e.classList.remove('hidden'); c.classList.add('hidden'); }
+        else { e.innerHTML = ''; e.classList.add('hidden'); c.classList.remove('hidden'); }
+      });
+    }
+
+    function renderUploadedFileLists(codBoxes, nonCodBoxes, dupSkipped, codRowsRead, returnRowsRead = 0) {
+      if (state.pickupFiles.length === 0) {
+        $('pickupFileList').innerHTML = `<div class="rounded-xl border border-dashed border-ink-800 py-6 text-center text-xs text-slate-500">ยังไม่มีไฟล์ Pickup List ในฐานข้อมูล</div>`;
+        $('btnClearPickup').classList.add('hidden');
+        $('pickupFooterBar').classList.add('hidden');
+      } else {
+        $('btnClearPickup').classList.remove('hidden');
+        $('pickupFooterBar').classList.remove('hidden');
+        $('pickupFileList').innerHTML = state.pickupFiles.map(f => `
+          <div class="group flex items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-950/50 hover:border-ink-700 px-3.5 py-2.5 transition-colors">
+            <div class="min-w-0 flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-brand/10 text-brand-soft flex items-center justify-center shrink-0"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i></div>
+              <div class="min-w-0">
+                <div class="text-[13px] text-slate-100 truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+                <div class="text-[11px] text-slate-500 tnum">
+                  COD <span class="text-slate-300">${formatInt(f.codRows)}</span> กล่อง
+                  ${f.nonCodRows > 0 ? ` · Non-COD ${formatInt(f.nonCodRows)}` : ''}
+                  ${f.duplicateSkipped > 0 ? ` · <span class="text-amber-300">ตัดซ้ำ ${formatInt(f.duplicateSkipped)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <button type="button" data-remove-side="pickup" data-remove-id="${f.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-coral hover:bg-coral/10 cursor-pointer transition-colors shrink-0" title="ลบไฟล์นี้">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>`).join('');
+
+        $('pickupStatsText').innerHTML = `รวม <span class="text-slate-200">${state.pickupFiles.length}</span> ไฟล์ · COD <span class="text-slate-200">${formatInt(codBoxes)}</span> กล่อง` +
+          (nonCodBoxes > 0 ? ` · Non-COD ${formatInt(nonCodBoxes)}` : '') +
+          (dupSkipped > 0 ? ` · ตัดเลขซ้ำ ${formatInt(dupSkipped)}` : '');
+      }
+
+      if (state.codFiles.length === 0) {
+        $('codFileList').innerHTML = `<div class="rounded-xl border border-dashed border-ink-800 py-6 text-center text-xs text-slate-500">ยังไม่มีไฟล์ COD Remittance ในฐานข้อมูล</div>`;
+        $('btnClearCod').classList.add('hidden');
+        $('codFooterBar').classList.add('hidden');
+      } else {
+        $('btnClearCod').classList.remove('hidden');
+        $('codFooterBar').classList.remove('hidden');
+        $('codFileList').innerHTML = state.codFiles.map(f => {
+          const parts = [];
+          if (f.meta?.no) parts.push(`เลขที่ ${f.meta.no}`);
+          if (f.meta?.date) parts.push(`วันที่ ${f.meta.date}`);
+          if (f.meta?.dueDate) parts.push(`กำหนดโอน ${f.meta.dueDate}`);
+          return `
+            <div class="group flex items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-950/50 hover:border-ink-700 px-3.5 py-2.5 transition-colors">
+              <div class="min-w-0 flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-mint/10 text-mint flex items-center justify-center shrink-0"><i data-lucide="file-check" class="w-4 h-4"></i></div>
+                <div class="min-w-0">
+                  <div class="text-[13px] text-slate-100 truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+                  <div class="text-[11px] text-slate-500 tnum">ชีท <span class="font-mono text-slate-300">${escapeHtml(f.sheetUsed)}</span> · ${formatInt(f.rowCount)} รายการ</div>
+                  ${parts.length ? `<div class="text-[11px] text-mint/80 truncate tnum">${escapeHtml(parts.join(' · '))}</div>` : ''}
+                </div>
+              </div>
+              <button type="button" data-remove-side="cod" data-remove-id="${f.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-coral hover:bg-coral/10 cursor-pointer transition-colors shrink-0" title="ลบไฟล์นี้">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>`;
+        }).join('');
+        $('codStatsText').innerHTML = `รวม <span class="text-slate-200">${state.codFiles.length}</span> ไฟล์ · รายการโอนเข้า <span class="text-slate-200">${formatInt(codRowsRead)}</span> แถว`;
+      }
+
+      if (state.returnFiles.length === 0) {
+        $('returnFileList').innerHTML = `<div class="rounded-xl border border-dashed border-ink-800 py-6 text-center text-xs text-slate-500">ยังไม่มีไฟล์ตีกลับในฐานข้อมูล</div>`;
+        $('btnClearReturn').classList.add('hidden');
+        $('returnFooterBar').classList.add('hidden');
+      } else {
+        $('btnClearReturn').classList.remove('hidden');
+        $('returnFooterBar').classList.remove('hidden');
+        $('returnFileList').innerHTML = state.returnFiles.map(f => `
+          <div class="group flex items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-950/50 hover:border-ink-700 px-3.5 py-2.5 transition-colors">
+            <div class="min-w-0 flex items-center gap-3">
+              <div class="w-8 h-8 rounded-lg bg-violetx/10 text-violetx flex items-center justify-center shrink-0"><i data-lucide="undo-2" class="w-4 h-4"></i></div>
+              <div class="min-w-0">
+                <div class="text-[13px] text-slate-100 truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+                <div class="text-[11px] text-slate-500 tnum">ตีกลับ <span class="text-violetx font-medium">${formatInt(f.rowCount)}</span> รายการ</div>
+              </div>
+            </div>
+            <button type="button" data-remove-side="return" data-remove-id="${f.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-coral hover:bg-coral/10 cursor-pointer transition-colors shrink-0" title="ลบไฟล์นี้">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>`).join('');
+        $('returnStatsText').innerHTML = `รวม <span class="text-slate-200">${state.returnFiles.length}</span> ไฟล์ · ตีกลับ <span class="text-violetx font-medium">${formatInt(returnRowsRead)}</span> กล่อง (หักออกจากการคำนวณเงินเข้าแล้ว)`;
+      }
+
+      if ($('topPickupCount')) $('topPickupCount').textContent = state.pickupFiles.length;
+      if ($('topCodCount')) $('topCodCount').textContent = state.codFiles.length;
+      if ($('topReturnCount')) $('topReturnCount').textContent = state.returnFiles.length;
+    }
+
+    function updateNavBadges() {
+      const files = state.pickupFiles.length + state.codFiles.length + state.returnFiles.length;
+      document.querySelectorAll('[data-badge="upload"]').forEach(b => {
+        b.textContent = files; b.classList.toggle('hidden', files === 0);
+      });
+      const pending = state.kpi.pendingBoxes || 0;
+      document.querySelectorAll('[data-badge="recon"]').forEach(b => {
+        b.textContent = formatInt(pending); b.classList.toggle('hidden', pending === 0);
+      });
+    }
+
+    function updateReadyBanner() {
+      const banner = $('readyBanner');
+      const hasP = state.pickupFiles.length > 0, hasC = state.codFiles.length > 0, hasR = state.returnFiles.length > 0;
+      if (!hasP && !hasC && !hasR) { banner.classList.add('hidden'); return; }
+      banner.classList.remove('hidden');
+      const k = state.kpi;
+      if (hasP && hasC) {
+        banner.classList.remove('glow-amber'); banner.classList.add('glow-mint');
+        $('readyIconWrap').className = 'w-10 h-10 rounded-xl bg-mint/10 ring-1 ring-mint/25 text-mint flex items-center justify-center shrink-0';
+        $('readyTitle').textContent = 'จับคู่ข้อมูลเรียบร้อย';
+        $('readyText').textContent = `ตรวจแล้ว ${formatInt(state.allItems.length)} รายการ · เงินเข้า ${k.pct}% · ค้างรับ ${formatInt(k.pendingBoxes)} กล่อง (${formatCurrency(k.pendingAmount)})`;
+      } else if (hasP) {
+        banner.classList.remove('glow-mint'); banner.classList.add('glow-amber');
+        $('readyIconWrap').className = 'w-10 h-10 rounded-xl bg-amber-400/10 ring-1 ring-amber-400/25 text-amber-300 flex items-center justify-center shrink-0';
+        $('readyTitle').textContent = 'เพิ่มรายงาน COD Remittance เพื่อเริ่มจับคู่';
+        $('readyText').textContent = 'ตอนนี้ทุกกล่องจะแสดงเป็น "ค้างรับ" จนกว่าจะนำเข้ารายงานเงินเข้า';
+      } else if (hasC) {
+        banner.classList.remove('glow-amber'); banner.classList.add('glow-mint');
+        $('readyIconWrap').className = 'w-10 h-10 rounded-xl bg-mint/10 ring-1 ring-mint/25 text-mint flex items-center justify-center shrink-0';
+        $('readyTitle').textContent = `นำเข้ารายงานเงินเข้า COD แล้ว (${formatInt(k.extraBoxes)} กล่อง · ${formatCurrency(k.totalReceivedAmount)})`;
+        $('readyText').textContent = 'สามารถดูยอดรับ COD รายวันได้ทันที และนำเข้า Pickup List เพิ่มภายหลังเพื่อกระทบยอดค้างรับ';
+      } else {
+        banner.classList.remove('glow-amber'); banner.classList.add('glow-mint');
+        $('readyIconWrap').className = 'w-10 h-10 rounded-xl bg-violetx/15 ring-1 ring-violetx/30 text-violetx flex items-center justify-center shrink-0';
+        $('readyTitle').textContent = `นำเข้าไฟล์พัสดุตีกลับแล้ว (${formatInt(k.returnedBoxes)} กล่อง)`;
+        $('readyText').textContent = 'เมื่อนำเข้า Pickup List เพิ่ม ระบบจะหักเลขพัสดุตีกลับเหล่านี้ออกจากการคำนวณเงินเข้าให้อัตโนมัติ';
+      }
+    }
+
+    // ==========================================================================
+    // KPIs
+    // ==========================================================================
+    function computeKPIs() {
+      const k = {
+        grossBoxes: 0, grossCod: 0,
+        totalBoxes: 0, totalCod: 0, totalCharge: 0,
+        matchedBoxes: 0, matchedAmount: 0,
+        pendingBoxes: 0, pendingAmount: 0, oldestPending: null,
+        returnedBoxes: 0, returnedAmount: 0, returnedPct: 0,
+        mismatchBoxes: 0, mismatchDiff: 0, mismatchActual: 0,
+        extraBoxes: 0, extraAmount: 0,
+        totalReceivedBoxes: 0, totalReceivedAmount: 0,
+        pct: 0
+      };
+      const aging = { a: { count: 0, amount: 0 }, b: { count: 0, amount: 0 }, c: { count: 0, amount: 0 }, na: { count: 0, amount: 0 } };
+
+      for (const it of state.allItems) {
+        if (it.status !== 'extra') {
+          k.totalCharge += it.totalCharge;
+        }
+        if (it.status === 'returned') {
+          k.returnedBoxes++;
+          k.returnedAmount += it.expectedCod;
+          if (it.expectedCod > 0 || it.pickupDate) {
+            k.grossBoxes++;
+            k.grossCod += it.expectedCod;
+          }
+          continue; // ไม่นำพัสดุตีกลับมารวมในยอดส่งสุทธิที่ต้องได้รับเงิน (totalBoxes / totalCod)
+        }
+        if (it.status !== 'extra') {
+          k.grossBoxes++;
+          k.grossCod += it.expectedCod;
+          k.totalBoxes++;
+          k.totalCod += it.expectedCod;
+        }
+        if (it.status === 'matched') {
+          k.matchedBoxes++; k.matchedAmount += it.actualCod;
+          if (!it.isNonCod) { k.totalReceivedBoxes++; k.totalReceivedAmount += it.actualCod; }
+        }
+        else if (it.status === 'pending') {
+          k.pendingBoxes++; k.pendingAmount += it.expectedCod;
+          const b = agingBucket(it.pendingDays);
+          aging[b].count++; aging[b].amount += it.expectedCod;
+          if (it.pendingDays !== null && (k.oldestPending === null || it.pendingDays > k.oldestPending)) k.oldestPending = it.pendingDays;
+        }
+        else if (it.status === 'mismatch') {
+          k.mismatchBoxes++; k.mismatchDiff += it.diff; k.mismatchActual += it.actualCod;
+          k.totalReceivedBoxes++; k.totalReceivedAmount += it.actualCod;
+        }
+        else if (it.status === 'extra') {
+          k.extraBoxes++; k.extraAmount += it.actualCod;
+          k.totalReceivedBoxes++; k.totalReceivedAmount += it.actualCod;
+        }
+      }
+      k.pct = k.totalBoxes > 0 ? Math.round((k.matchedBoxes / k.totalBoxes) * 1000) / 10 : 0;
+      k.returnedPct = k.grossBoxes > 0 ? Math.round((k.returnedBoxes / k.grossBoxes) * 1000) / 10 : 0;
+      k.netCod = k.totalCod - k.totalCharge;
+      state.kpi = k;
+      state.aging = aging;
+    }
+
+    function renderKPIs() {
+      const k = state.kpi;
+      const hasPickup = state.pickupFiles.length > 0;
+
+      $('kpiTotalBoxes').textContent = formatInt(k.totalBoxes);
+      $('kpiTotalCod').textContent = formatCurrency(k.totalCod);
+      $('kpiGrossBoxesNote').textContent = k.returnedBoxes > 0 && hasPickup ? `ส่งจริง ${formatInt(k.grossBoxes)}` : '';
+
+      if (hasPickup) {
+        $('kpiReceivedLabel').textContent = 'เงินเข้าแล้ว (ตรงยอด)';
+        $('kpiReceivedSubLabel').textContent = `ยอดรับ COD รวมทั้งหมด ${formatCurrency(k.totalReceivedAmount)}`;
+        $('kpiMatchedBoxes').textContent = formatInt(k.matchedBoxes);
+        $('kpiMatchedPct').textContent = `${k.pct}%`;
+        $('kpiMatchedBar').style.width = `${Math.min(100, k.pct)}%`;
+        $('kpiMatchedAmount').textContent = formatCurrency(k.matchedAmount);
+      } else {
+        $('kpiReceivedLabel').textContent = 'ยอดรับ COD รวม (จากรายงานเงินเข้า)';
+        $('kpiReceivedSubLabel').textContent = 'ยังไม่ได้นำเข้าไฟล์ยอดส่ง (Pickup List)';
+        $('kpiMatchedBoxes').textContent = formatInt(k.totalReceivedBoxes);
+        $('kpiMatchedPct').textContent = k.totalReceivedBoxes > 0 ? '100% รับแล้ว' : '0%';
+        $('kpiMatchedBar').style.width = k.totalReceivedBoxes > 0 ? '100%' : '0%';
+        $('kpiMatchedAmount').textContent = formatCurrency(k.totalReceivedAmount);
+      }
+
+      $('kpiPendingBoxes').textContent = formatInt(k.pendingBoxes);
+      $('kpiPendingAmount').textContent = formatCurrency(k.pendingAmount);
+      $('kpiPendingOldest').textContent = k.oldestPending !== null && k.pendingBoxes > 0 ? `นานสุด ${k.oldestPending} วัน` : '';
+
+      $('kpiReturnedBoxes').textContent = formatInt(k.returnedBoxes);
+      $('kpiReturnedPct').textContent = hasPickup ? `${k.returnedPct}%` : (k.returnedBoxes > 0 ? 'หักออกแล้ว' : '0%');
+      $('kpiReturnedAmount').textContent = formatCurrency(k.returnedAmount);
+
+      $('kpiMismatchBoxes').textContent = formatInt(k.mismatchBoxes);
+      $('kpiMismatchDiff').textContent = (k.mismatchDiff > 0 ? '+' : '') + formatCurrency(k.mismatchDiff);
+      $('kpiTotalCharge').textContent = formatCurrency(k.totalCharge);
+      $('kpiNetCod').textContent = formatCurrency(k.netCod);
+      $('kpiExtraBoxes').textContent = formatInt(k.extraBoxes);
+      $('kpiExtraAmount').textContent = formatCurrency(k.extraAmount);
+      $('exportPendingCount').textContent = formatInt(k.pendingBoxes);
+
+      $('dashHeadline').textContent = hasPickup
+        ? `เงินเข้าแล้ว ${k.pct}% · ยอดรับ COD รวม ${formatCurrency(k.totalReceivedAmount)}` + (k.returnedBoxes > 0 ? ` (หักตีกลับ ${formatInt(k.returnedBoxes)} กล่อง)` : '')
+        : (k.totalReceivedBoxes > 0
+            ? `ยอดรับ COD รวม ${formatCurrency(k.totalReceivedAmount)} (${formatInt(k.totalReceivedBoxes)} กล่อง)`
+            : (k.returnedBoxes > 0 ? `พบพัสดุตีกลับ ${formatInt(k.returnedBoxes)} กล่อง` : '—'));
+
+      const dates = state.dailySummary.map(d => d.dateKey).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+      const chip = (icon, text) => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-ink-800 bg-ink-900/60"><i data-lucide="${icon}" class="w-3.5 h-3.5 text-slate-500"></i>${text}</span>`;
+      const meta = [];
+      if (dates.length) meta.push(chip('calendar', `วันที่ ${formatDisplayDate(dates[0])}${dates.length > 1 ? ' – ' + formatDisplayDate(dates[dates.length - 1]) : ''}`));
+      meta.push(chip('files', `${state.pickupFiles.length} Pickup · ${state.codFiles.length} COD · ${state.returnFiles.length} ตีกลับ`));
+      meta.push(chip('scan-line', `${formatInt(state.allItems.length)} รายการ`));
+      $('dashMeta').innerHTML = meta.join('');
+    }
+
+    function updateTabCounts() {
+      const base = state.allItems.filter(it => {
+        if (state.activeDate && (it.pickupDate || it.destDate || 'ไม่ระบุวันที่') !== state.activeDate) return false;
+        if (state.agingFilter && (it.status !== 'pending' || agingBucket(it.pendingDays) !== state.agingFilter)) return false;
+        return true;
+      });
+      const c = { matched: 0, pending: 0, returned: 0, mismatch: 0, extra: 0 };
+      base.forEach(it => { if (c[it.status] !== undefined) c[it.status]++; });
+      $('tabCountAll').textContent = formatInt(base.length);
+      $('tabCountMatched').textContent = formatInt(c.matched);
+      $('tabCountPending').textContent = formatInt(c.pending);
+      $('tabCountReturned').textContent = formatInt(c.returned);
+      $('tabCountMismatch').textContent = formatInt(c.mismatch);
+      $('tabCountExtra').textContent = formatInt(c.extra);
+    }
+
+    // ==========================================================================
+    // Daily Summary (รวมรายการจาก COD Remittance แม้ยังไม่มี Pickup List)
+    // ==========================================================================
+    function buildDailySummary() {
+      const map = new Map();
+      for (const item of state.allItems) {
+        const dateKey = item.pickupDate || item.destDate || 'ไม่ระบุวันที่';
+        if (!map.has(dateKey)) {
+          map.set(dateKey, {
+            dateKey,
+            totalBoxes: 0,
+            matchedBoxes: 0,
+            pendingBoxes: 0,
+            returnedBoxes: 0,
+            mismatchBoxes: 0,
+            extraBoxes: 0,
+            expectedCod: 0,
+            receivedCod: 0,
+            pendingCod: 0,
+            returnedCod: 0
+          });
+        }
+        const d = map.get(dateKey);
+
+        if (item.status === 'extra') {
+          d.extraBoxes++;
+          d.receivedCod += item.actualCod;
+        } else if (item.status === 'returned') {
+          d.returnedBoxes++;
+          d.returnedCod += item.expectedCod;
+          // ไม่บวกเข้า totalBoxes หรือ expectedCod เพราะหักออกจากการคำนวณเงินเข้าแล้ว
+        } else {
+          d.totalBoxes++;
+          d.expectedCod += item.expectedCod;
+          if (item.status === 'matched') { d.matchedBoxes++; d.receivedCod += item.actualCod; }
+          else if (item.status === 'pending') { d.pendingBoxes++; d.pendingCod += item.expectedCod; }
+          else if (item.status === 'mismatch') { d.mismatchBoxes++; d.receivedCod += item.actualCod; }
+        }
+      }
+      state.dailySummary = Array.from(map.values()).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+
+      if (state.activeDate && !map.has(state.activeDate)) state.activeDate = null;
+    }
+
+    function renderDailyTable() {
+      const body = $('dailyTableBody'), foot = $('dailyTableFoot');
+      const hasPickup = state.pickupFiles.length > 0;
+
+      $('dailyTableTitle').textContent = hasPickup
+        ? 'สรุปตามวันที่ส่ง (Pickup Date · หักพัสดุตีกลับแล้ว)'
+        : 'สรุปยอดรับ COD / พัสดุตีกลับรายวัน';
+
+      if (state.dailySummary.length === 0) {
+        body.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-xs text-slate-500">ยังไม่มีข้อมูลรายวัน</td></tr>`;
+        foot.innerHTML = '';
+        $('dailyStatDays').textContent = '0';
+        $('dailyStatAvg').textContent = '0%';
+        $('dailyStatPending').textContent = formatCurrency(0);
+        return;
+      }
+
+      let sT = 0, sM = 0, sMM = 0, sP = 0, sRet = 0, sEx = 0, sE = 0, sR = 0, sPA = 0;
+      body.innerHTML = state.dailySummary.map(d => {
+        sT += d.totalBoxes; sM += d.matchedBoxes; sMM += d.mismatchBoxes; sP += d.pendingBoxes; sRet += d.returnedBoxes; sEx += d.extraBoxes;
+        sE += d.expectedCod; sR += d.receivedCod; sPA += d.pendingCod;
+
+        const effectiveTotal = d.totalBoxes + d.extraBoxes;
+        const barTotal = effectiveTotal + d.returnedBoxes;
+        const receivedCount = d.matchedBoxes + d.extraBoxes;
+        const pct = effectiveTotal > 0 ? Math.round((receivedCount / effectiveTotal) * 1000) / 10 : 0;
+        const w = n => barTotal > 0 ? (n / barTotal) * 100 : 0;
+        const pctColor = pct >= 100 ? 'text-mint' : pct >= 50 ? 'text-slate-200' : 'text-coral';
+        const wd = formatWeekday(d.dateKey);
+
+        const sentBoxesLabel = d.totalBoxes > 0
+          ? formatInt(d.totalBoxes)
+          : `<span class="text-slate-500" title="นับจากรายงาน">${formatInt(d.extraBoxes)}</span>`;
+
+        const receivedBoxesLabel = d.extraBoxes > 0 && d.matchedBoxes === 0
+          ? `<span class="text-cyanx">${formatInt(d.extraBoxes)}</span>`
+          : `${formatInt(d.matchedBoxes)}${d.extraBoxes > 0 ? ` <span class="text-[11px] text-cyanx">(+${formatInt(d.extraBoxes)})</span>` : ''}`;
+
+        return `
+          <tr data-date="${escapeHtml(d.dateKey)}" class="group cursor-pointer">
+            <td class="py-3.5 px-5 whitespace-nowrap">
+              <div class="text-slate-100 font-medium tnum">${escapeHtml(formatDisplayDate(d.dateKey))}</div>
+              ${wd ? `<div class="text-[11px] text-slate-500">${wd}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 text-right tnum text-slate-200">${sentBoxesLabel}</td>
+            <td class="py-3.5 px-4 text-right tnum text-mint">${receivedBoxesLabel}</td>
+            <td class="py-3.5 px-4 text-right tnum ${d.mismatchBoxes ? 'text-amber-300' : 'text-slate-600'}">${formatInt(d.mismatchBoxes)}</td>
+            <td class="py-3.5 px-4 text-right tnum ${d.pendingBoxes ? 'text-coral' : 'text-slate-600'}">${formatInt(d.pendingBoxes)}</td>
+            <td class="py-3.5 px-4 text-right tnum ${d.returnedBoxes ? 'text-violetx font-medium' : 'text-slate-600'}">${formatInt(d.returnedBoxes)}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <div class="flex h-1.5 flex-1 rounded-full overflow-hidden bg-ink-800 min-w-[90px]">
+                  <div class="bg-mint" style="width:${w(d.matchedBoxes)}%"></div>
+                  <div class="bg-cyanx" style="width:${w(d.extraBoxes)}%"></div>
+                  <div class="bg-amber-400" style="width:${w(d.mismatchBoxes)}%"></div>
+                  <div class="bg-coral/80" style="width:${w(d.pendingBoxes)}%"></div>
+                  <div class="bg-violetx/80" style="width:${w(d.returnedBoxes)}%"></div>
+                </div>
+                <span class="text-xs tnum w-12 text-right ${pctColor}">${pct}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right tnum text-slate-200 whitespace-nowrap">${d.expectedCod > 0 ? formatCurrency(d.expectedCod) : '<span class="text-slate-600">—</span>'}</td>
+            <td class="py-3.5 px-4 text-right tnum text-mint font-medium whitespace-nowrap">${formatCurrency(d.receivedCod)}</td>
+            <td class="py-3.5 px-4 text-right tnum whitespace-nowrap ${d.pendingCod > 0 ? 'text-coral' : 'text-slate-600'}">${formatCurrency(d.pendingCod)}</td>
+            <td class="py-3.5 px-3 text-slate-600 group-hover:text-brand-soft transition-colors"><i data-lucide="chevron-right" class="w-4 h-4"></i></td>
+          </tr>`;
+      }).join('');
+
+      const grandBoxes = sT + sEx;
+      const totalPct = grandBoxes > 0 ? Math.round(((sM + sEx) / grandBoxes) * 1000) / 10 : 0;
+
+      foot.innerHTML = `
+        <tr class="text-sm font-medium">
+          <td class="py-3.5 px-5 text-white">รวม ${state.dailySummary.length} วัน</td>
+          <td class="py-3.5 px-4 text-right tnum text-white">${formatInt(grandBoxes)}</td>
+          <td class="py-3.5 px-4 text-right tnum text-mint">${formatInt(sM + sEx)}</td>
+          <td class="py-3.5 px-4 text-right tnum text-amber-300">${formatInt(sMM)}</td>
+          <td class="py-3.5 px-4 text-right tnum text-coral">${formatInt(sP)}</td>
+          <td class="py-3.5 px-4 text-right tnum text-violetx">${formatInt(sRet)}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-400 tnum">เฉลี่ย ${totalPct}%</td>
+          <td class="py-3.5 px-4 text-right tnum text-white whitespace-nowrap">${sE > 0 ? formatCurrency(sE) : '—'}</td>
+          <td class="py-3.5 px-4 text-right tnum text-mint font-semibold whitespace-nowrap">${formatCurrency(sR)}</td>
+          <td class="py-3.5 px-4 text-right tnum text-coral whitespace-nowrap">${formatCurrency(sPA)}</td>
+          <td></td>
+        </tr>`;
+
+      $('dailyStatDays').textContent = formatInt(state.dailySummary.length);
+      if (hasPickup) {
+        $('dailyStatAvgLabel').textContent = 'อัตราเงินเข้าเฉลี่ย (หักตีกลับ)';
+        $('dailyStatAvg').textContent = `${totalPct}%`;
+      } else {
+        $('dailyStatAvgLabel').textContent = 'ยอดรับ COD รวมทั้งหมด';
+        $('dailyStatAvg').textContent = formatCurrency(sR);
+      }
+      $('dailyStatPending').textContent = formatCurrency(sPA);
+    }
+
+    // ==========================================================================
+    // Reconciliation Table
+    // ==========================================================================
+    function renderFilterChips() {
+      const chips = [];
+      if (state.activeDate) {
+        chips.push(`<span class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg text-xs bg-brand/10 text-indigo-200 ring-1 ring-brand/30">
+          <i data-lucide="calendar" class="w-3.5 h-3.5"></i>วันส่ง ${escapeHtml(formatDisplayDate(state.activeDate))}
+          <button type="button" data-clear="date" class="p-0.5 rounded hover:bg-white/10 cursor-pointer" title="ล้างตัวกรองวันที่"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></span>`);
+      }
+      if (state.agingFilter) {
+        chips.push(`<span class="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg text-xs bg-coral/10 text-rose-200 ring-1 ring-coral/30">
+          <i data-lucide="hourglass" class="w-3.5 h-3.5"></i>ค้างรับ ${AGING_LABELS[state.agingFilter]}
+          <button type="button" data-clear="aging" class="p-0.5 rounded hover:bg-white/10 cursor-pointer" title="ล้างตัวกรองอายุค้างรับ"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></span>`);
+      }
+      $('activeFilterChips').innerHTML = chips.join('');
+    }
+
+    function applyFiltersSortAndRender() {
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const list = state.allItems.filter(item => {
+        if (state.activeDate && (item.pickupDate || item.destDate || 'ไม่ระบุวันที่') !== state.activeDate) return false;
+        if (state.agingFilter && (item.status !== 'pending' || agingBucket(item.pendingDays) !== state.agingFilter)) return false;
+        if (state.activeStatus !== 'all' && item.status !== state.activeStatus) return false;
+        if (q) {
+          return (
+            item.tracking.toLowerCase().includes(q) ||
+            (item.returnTracking && item.returnTracking.toLowerCase().includes(q)) ||
+            item.consignee.toLowerCase().includes(q) ||
+            item.phone.toLowerCase().includes(q) ||
+            formatDisplayDate(item.pickupDate).toLowerCase().includes(q) ||
+            item.pickupDate.toLowerCase().includes(q) ||
+            formatDisplayDate(item.destDate).toLowerCase().includes(q)
+          );
+        }
+        return true;
+      });
+
+      const field = state.sortField;
+      const mult = state.sortDir === 'asc' ? 1 : -1;
+      const statusOrder = { mismatch: 1, pending: 2, returned: 3, extra: 4, matched: 5 };
+      list.sort((a, b) => {
+        if (field === 'status') return ((statusOrder[a.status] || 9) - (statusOrder[b.status] || 9)) * mult;
+        const va = a[field], vb = b[field];
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * mult;
+        return String(va ?? '').localeCompare(String(vb ?? '')) * mult;
+      });
+
+      state.filteredItems = list;
+      const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+      renderSortIndicators();
+      renderDetailTablePage();
+    }
+
+    function renderSortIndicators() {
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        const ic = th.querySelector('.sort-icon');
+        if (!ic) return;
+        if (th.dataset.sort === state.sortField) {
+          ic.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          ic.className = 'sort-icon text-brand-soft';
+        } else {
+          ic.textContent = '↕';
+          ic.className = 'sort-icon text-slate-600';
+        }
+      });
+    }
+
+    function statusPill(status, isNonCod) {
+      if (isNonCod) return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs ring-1 ring-inset bg-slate-500/10 text-slate-300 ring-slate-500/25">Non-COD</span>`;
+      const m = {
+        matched:  ['เงินเข้าแล้ว', 'bg-mint/10 text-mint ring-mint/25', 'bg-mint'],
+        pending:  ['ค้างรับ', 'bg-coral/10 text-coral ring-coral/25', 'bg-coral'],
+        returned: ['ตีกลับ', 'bg-violetx/10 text-violetx ring-violetx/30', 'bg-violetx'],
+        mismatch: ['ยอดไม่ตรง', 'bg-amber-400/10 text-amber-300 ring-amber-400/25', 'bg-amber-400'],
+        extra:    ['ไม่พบในไฟล์ส่ง', 'bg-cyanx/10 text-cyanx ring-cyanx/25', 'bg-cyanx']
+      }[status];
+      if (!m) return '';
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs ring-1 ring-inset whitespace-nowrap ${m[1]}"><span class="w-1.5 h-1.5 rounded-full ${m[2]}"></span>${m[0]}</span>`;
+    }
+
+    function daysPill(days) {
+      if (days === null || days === undefined) return `<span class="inline-flex px-2 py-0.5 rounded-md text-xs ring-1 ring-inset bg-slate-500/10 text-slate-300 ring-slate-500/25">ยังไม่เข้า</span>`;
+      const b = agingBucket(days);
+      const cls = b === 'a' ? 'bg-cyanx/10 text-cyanx ring-cyanx/25' : b === 'b' ? 'bg-amber-400/10 text-amber-300 ring-amber-400/25' : 'bg-coral/10 text-coral ring-coral/30';
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs ring-1 ring-inset tnum ${cls}"><i data-lucide="clock" class="w-3 h-3"></i>ค้าง ${days} วัน</span>`;
+    }
+
+    function renderDetailTablePage() {
+      const total = state.filteredItems.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      const start = (state.currentPage - 1) * state.pageSize;
+      const end = Math.min(start + state.pageSize, total);
+      const slice = state.filteredItems.slice(start, end);
+
+      let sumExp = 0, sumAct = 0;
+      state.filteredItems.forEach(it => { if (it.status !== 'extra' && it.status !== 'returned') sumExp += it.expectedCod; sumAct += it.actualCod; });
+      $('filteredSums').textContent = total > 0 ? `· ยอดส่ง ${formatCurrency(sumExp)} · เงินเข้า ${formatCurrency(sumAct)}` : '';
+
+      if (total === 0) {
+        $('detailTableBody').innerHTML = '';
+        $('detailEmptyState').classList.remove('hidden');
+        $('paginationInfo').textContent = 'แสดง 0 รายการ';
+        $('pageIndicator').textContent = 'หน้า 1 / 1';
+        $('btnPrevPage').disabled = true;
+        $('btnNextPage').disabled = true;
+        return;
+      }
+      $('detailEmptyState').classList.add('hidden');
+
+      $('detailTableBody').innerHTML = slice.map(item => {
+        let diffClass = 'text-slate-600', diffStr = '฿0.00';
+        if (item.status === 'pending') { diffClass = 'text-coral'; diffStr = formatCurrency(item.diff); }
+        else if (item.diff < -0.009) { diffClass = 'text-coral font-medium'; diffStr = formatCurrency(item.diff); }
+        else if (item.diff > 0.009) { diffClass = 'text-cyanx font-medium'; diffStr = '+' + formatCurrency(item.diff); }
+        if (item.status === 'mismatch') diffClass = item.diff < 0 ? 'text-coral font-medium' : 'text-amber-300 font-medium';
+
+        let refHtml;
+        if (item.status === 'pending') {
+          refHtml = `${daysPill(item.pendingDays)}
+            <div class="text-[11px] text-slate-500 truncate max-w-[190px] mt-1" title="${escapeHtml(item.refFiles)}">${escapeHtml(item.refFiles)}</div>`;
+        } else if (item.status === 'returned') {
+          const retTrackHtml = item.returnTracking
+            ? `<div class="inline-flex items-center gap-1 text-xs font-mono text-violetx">ขาตีกลับ: ${escapeHtml(item.returnTracking)}
+                <button type="button" data-copy="${escapeHtml(item.returnTracking)}" title="คัดลอกเลขตีกลับ" class="p-0.5 rounded hover:bg-violetx/15 cursor-pointer"><i data-lucide="copy" class="w-3 h-3"></i></button>
+              </div>` : '';
+          const claimHtml = item.claimUrl && /^https?:\/\//i.test(item.claimUrl)
+            ? `<a href="${escapeHtml(item.claimUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] text-cyanx hover:underline ml-1.5"><i data-lucide="external-link" class="w-3 h-3"></i>ร้องเรียน</a>` : '';
+          refHtml = `<div class="flex flex-wrap items-center gap-1">${retTrackHtml}${claimHtml}</div>
+            <div class="text-[11px] text-slate-500 truncate max-w-[200px] mt-0.5" title="${escapeHtml(item.refFiles)}">${escapeHtml(item.refFiles)}</div>`;
+        } else {
+          const multi = item.transfersCount > 1
+            ? `<span class="inline-block text-[10px] px-1.5 py-0.5 rounded bg-brand/15 text-indigo-200 ring-1 ring-brand/30 mr-1 tnum">โอน ${item.transfersCount} รอบ</span>` : '';
+          refHtml = `<div class="text-xs text-slate-400 truncate max-w-[220px]" title="${escapeHtml(item.refFiles)}">${multi}${escapeHtml(item.refFiles || '-')}</div>`;
+        }
+
+        return `
+          <tr class="group">
+            <td class="py-3 px-5">${statusPill(item.status, item.isNonCod)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <span class="font-mono text-[13px] text-slate-100">${escapeHtml(item.tracking)}</span>
+                <button type="button" data-copy="${escapeHtml(item.tracking)}" title="คัดลอกเลขพัสดุ" class="p-1 rounded-md text-slate-500 hover:text-brand-soft hover:bg-brand/10 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-400 tnum whitespace-nowrap">${escapeHtml(formatDisplayDate(item.pickupDate))}</td>
+            <td class="py-3 px-4">
+              <div class="text-slate-200 truncate max-w-[200px]" title="${escapeHtml(item.consignee)}">${escapeHtml(item.consignee)}</div>
+              ${item.phone ? `<div class="text-[11px] text-slate-500 font-mono">${escapeHtml(item.phone)}</div>` : ''}
+            </td>
+            <td class="py-3 px-4 text-right tnum text-slate-200 whitespace-nowrap">${item.status === 'extra' ? '<span class="text-slate-600">—</span>' : (item.status === 'returned' ? `<span class="text-slate-500 line-through" title="หักออกจากการคำนวณแล้ว">${item.expectedCod > 0 ? formatCurrency(item.expectedCod) : '—'}</span>` : formatCurrency(item.expectedCod))}</td>
+            <td class="py-3 px-4 text-right tnum whitespace-nowrap ${item.actualCod > 0 ? 'text-mint' : 'text-slate-600'}">${(item.status === 'pending' || item.status === 'returned') ? '—' : formatCurrency(item.actualCod)}</td>
+            <td class="py-3 px-4 text-right tnum whitespace-nowrap ${diffClass}">${diffStr}</td>
+            <td class="py-3 px-4 text-xs text-slate-400 tnum whitespace-nowrap">${escapeHtml(formatDisplayDate(item.destDate))}</td>
+            <td class="py-3 px-4">${refHtml}</td>
+          </tr>`;
+      }).join('');
+
+      refreshIcons();
+      $('paginationInfo').textContent = `แสดง ${formatInt(start + 1)}–${formatInt(end)} จาก ${formatInt(total)} รายการ`;
+      $('pageIndicator').textContent = `หน้า ${formatInt(state.currentPage)} / ${formatInt(totalPages)}`;
+      $('btnPrevPage').disabled = state.currentPage <= 1;
+      $('btnNextPage').disabled = state.currentPage >= totalPages;
+    }
+
+    function updateStatusTabUI(activeKey) {
+      document.querySelectorAll('#statusFilterTabs .status-tab').forEach(btn => {
+        btn.dataset.active = String(btn.dataset.status === activeKey);
+      });
+    }
+
+    function goToRecon({ date = null, status = 'all', aging = null, search = '' } = {}) {
+      state.activeDate = date;
+      state.activeStatus = status;
+      state.agingFilter = aging;
+      state.searchQuery = search;
+      state.currentPage = 1;
+      $('searchInput').value = search;
+      $('btnClearSearch').classList.toggle('hidden', !search);
+      updateStatusTabUI(status);
+      updateTabCounts();
+      renderFilterChips();
+      switchTab('recon');
+    }
+
+    // ==========================================================================
+    // Dashboard: Oldest Pending list
+    // ==========================================================================
+    function renderOldestPending() {
+      const list = state.allItems
+        .filter(it => it.status === 'pending')
+        .sort((a, b) => (b.pendingDays ?? -1) - (a.pendingDays ?? -1) || b.expectedCod - a.expectedCod)
+        .slice(0, 6);
+
+      if (list.length === 0) {
+        $('oldestPendingList').innerHTML = `
+          <div class="py-10 text-center">
+            <i data-lucide="badge-check" class="w-6 h-6 mx-auto text-mint"></i>
+            <div class="mt-2 text-sm text-slate-300">ไม่มีพัสดุค้างรับ</div>
+            <div class="text-xs text-slate-500">ทุกกล่องได้รับเงินแล้ว</div>
+          </div>`;
+        return;
+      }
+      $('oldestPendingList').innerHTML = list.map(it => `
+        <button type="button" data-pending-track="${escapeHtml(it.tracking)}" class="w-full flex items-center gap-4 py-3 px-1 text-left hover:bg-white/[0.02] rounded-lg transition-colors cursor-pointer">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[13px] text-slate-100">${escapeHtml(it.tracking)}</span>
+            </div>
+            <div class="text-xs text-slate-500 truncate">${escapeHtml(it.consignee)} · ส่ง ${escapeHtml(formatDisplayDate(it.pickupDate))}</div>
+          </div>
+          <div class="shrink-0">${daysPill(it.pendingDays)}</div>
+          <div class="shrink-0 w-28 text-right tnum text-sm text-coral">${formatCurrency(it.expectedCod)}</div>
+        </button>`).join('');
+    }
+
+    // ==========================================================================
+    // Charts (Chart.js)
+    // ==========================================================================
+    function setupChartDefaults() {
+      if (!window.Chart) return;
+      Chart.defaults.font.family = "'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif";
+      Chart.defaults.font.size = 12;
+      Chart.defaults.color = '#8B95A7';
+      Chart.defaults.borderColor = 'rgba(148,163,184,0.08)';
+      Chart.defaults.plugins.legend.labels.usePointStyle = true;
+      Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
+      Chart.defaults.plugins.legend.labels.boxWidth = 8;
+      Chart.defaults.plugins.legend.labels.boxHeight = 8;
+      Chart.defaults.plugins.legend.labels.padding = 16;
+      Object.assign(Chart.defaults.plugins.tooltip, {
+        backgroundColor: 'rgba(11,17,28,0.96)',
+        borderColor: '#2A3446',
+        borderWidth: 1,
+        titleColor: '#F1F5F9',
+        bodyColor: '#CBD5E1',
+        padding: 12,
+        cornerRadius: 10,
+        boxPadding: 6,
+        usePointStyle: true,
+        titleFont: { weight: '600' }
+      });
+    }
+
+    function vGrad(hex, top = 0.95, bottom = 0.25) {
+      return (ctx) => {
+        const { chart } = ctx;
+        const { chartArea, ctx: c } = chart;
+        if (!chartArea) return hexA(hex, top);
+        const g = c.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+        g.addColorStop(0, hexA(hex, bottom));
+        g.addColorStop(1, hexA(hex, top));
+        return g;
+      };
+    }
+
+    const centerTextPlugin = {
+      id: 'centerText',
+      afterDraw(chart, args, opts) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+        const { x, y } = meta.data[0];
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = "600 22px 'IBM Plex Sans Thai', sans-serif";
+        ctx.fillText(opts.value || '', x, y - 8);
+        ctx.fillStyle = '#8B95A7';
+        ctx.font = "12px 'IBM Plex Sans Thai', sans-serif";
+        ctx.fillText(opts.label || '', x, y + 16);
+        ctx.restore();
+      }
+    };
+
+    const pointerHover = (e, els) => { if (e.native && e.native.target) e.native.target.style.cursor = els.length ? 'pointer' : 'default'; };
+
+    function destroyCharts() {
+      Object.values(state.charts).forEach(c => { try { c.destroy(); } catch (_) {} });
+      state.charts = {};
+    }
+
+    function renderCharts() {
+      if (!window.Chart || !hasAnyFile()) return;
+      destroyCharts();
+
+      const hasPickup = state.pickupFiles.length > 0;
+      $('dailyChartTitle').textContent = hasPickup
+        ? 'ยอดส่ง vs. เงินเข้า รายวัน'
+        : 'ยอดเงินรับ COD รายวัน (ตามวันที่ส่งพัสดุ)';
+
+      // (a) Daily chart
+      const days = [...state.dailySummary].reverse();
+      const labels = days.map(d => formatShortDate(d.dateKey));
+      const isAmt = state.dailyChartMode === 'amount';
+      document.querySelectorAll('[data-chartmode]').forEach(b => b.dataset.active = String(b.dataset.chartmode === state.dailyChartMode));
+
+      const datasets = hasPickup
+        ? [
+            {
+              label: isAmt ? 'ยอด COD ส่ง' : 'ส่งทั้งหมด',
+              data: days.map(d => isAmt ? d.expectedCod : d.totalBoxes),
+              backgroundColor: vGrad(COLORS.indigo, 0.9, 0.25),
+              borderRadius: 6, borderSkipped: false, maxBarThickness: 34, order: 2
+            },
+            {
+              label: isAmt ? 'ยอดเงินเข้าแล้ว' : 'เงินเข้าแล้ว',
+              data: days.map(d => isAmt ? d.receivedCod : d.matchedBoxes + d.mismatchBoxes + d.extraBoxes),
+              backgroundColor: vGrad(COLORS.mint, 0.9, 0.25),
+              borderRadius: 6, borderSkipped: false, maxBarThickness: 34, order: 3
+            },
+            {
+              type: 'line',
+              label: isAmt ? 'ยอดค้างรับ' : 'ค้างรับ',
+              data: days.map(d => isAmt ? d.pendingCod : d.pendingBoxes),
+              borderColor: COLORS.coral,
+              backgroundColor: COLORS.coral,
+              pointBackgroundColor: '#111827',
+              pointBorderColor: COLORS.coral,
+              pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6,
+              borderWidth: 2, tension: 0.35, order: 1
+            }
+          ]
+        : [
+            {
+              label: isAmt ? 'ยอดเงินรับ COD' : 'จำนวนกล่องที่ได้รับเงิน',
+              data: days.map(d => isAmt ? d.receivedCod : d.extraBoxes),
+              backgroundColor: vGrad(COLORS.mint, 0.92, 0.28),
+              borderRadius: 6, borderSkipped: false, maxBarThickness: 38
+            }
+          ];
+
+      state.charts.daily = new Chart($('chartDaily'), {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end' },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const d = days[items[0].dataIndex];
+                  return `วันที่ส่ง ${formatDisplayDate(d.dateKey)}`;
+                },
+                label: (c) => ` ${c.dataset.label}: ${isAmt ? formatCurrency(c.parsed.y) : formatInt(c.parsed.y) + ' กล่อง'}`,
+                footer: (items) => {
+                  const d = days[items[0].dataIndex];
+                  const tot = d.totalBoxes + d.extraBoxes;
+                  const pct = tot ? Math.round(((d.matchedBoxes + d.extraBoxes) / tot) * 1000) / 10 : 0;
+                  return hasPickup ? `อัตราเงินเข้า ${pct}% · คลิกเพื่อดูรายละเอียด` : `คลิกเพื่อดูรายละเอียดพัสดุของวันนี้`;
+                }
+              },
+              footerColor: '#818CF8', footerFont: { weight: '500' }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#7C8799' } },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              ticks: { color: '#7C8799', callback: v => isAmt ? formatBaht0(v) : formatInt(v), maxTicksLimit: 6, precision: isAmt ? undefined : 0 }
+            }
+          },
+          onHover: pointerHover,
+          onClick: (evt, els) => {
+            if (!els.length) return;
+            goToRecon({ date: days[els[0].index].dateKey });
+          }
+        }
+      });
+
+      // (b) Status donut
+      const k = state.kpi;
+      const statusKeys = ['matched', 'pending', 'returned', 'mismatch', 'extra'];
+      const statusLabels = ['เงินเข้าแล้ว', 'ค้างรับ', 'ตีกลับ (หักออกแล้ว)', 'ยอดไม่ตรง', 'ไม่พบในไฟล์ส่ง'];
+      const statusColors = [COLORS.mint, COLORS.coral, COLORS.violet, COLORS.amber, COLORS.cyan];
+      const statusData = [k.matchedBoxes, k.pendingBoxes, k.returnedBoxes, k.mismatchBoxes, k.extraBoxes];
+      const statusAmt = [k.matchedAmount, k.pendingAmount, k.returnedAmount, k.mismatchActual, k.extraAmount];
+      const totalAll = statusData.reduce((a, b) => a + b, 0);
+
+      const centerVal = hasPickup ? `${k.pct}%` : formatInt(k.totalReceivedBoxes);
+      const centerLbl = hasPickup ? 'เงินเข้าแล้ว' : 'กล่องที่รับแล้ว';
+
+      state.charts.status = new Chart($('chartStatus'), {
+        type: 'doughnut',
+        data: {
+          labels: statusLabels,
+          datasets: [{
+            data: totalAll ? statusData : [1],
+            backgroundColor: totalAll ? statusColors.map(c => hexA(c, 0.9)) : ['#1F2937'],
+            hoverBackgroundColor: totalAll ? statusColors : ['#1F2937'],
+            borderColor: '#111827', borderWidth: 3, hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '74%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: totalAll > 0,
+              callbacks: {
+                label: (c) => {
+                  const pct = totalAll ? Math.round((c.parsed / totalAll) * 1000) / 10 : 0;
+                  return ` ${c.label}: ${formatInt(c.parsed)} กล่อง (${pct}%) · ${formatCurrency(statusAmt[c.dataIndex])}`;
+                }
+              }
+            },
+            centerText: { value: centerVal, label: centerLbl }
+          },
+          onHover: pointerHover,
+          onClick: (evt, els) => { if (els.length && totalAll) goToRecon({ status: statusKeys[els[0].index] }); }
+        },
+        plugins: [centerTextPlugin]
+      });
+
+      $('statusLegend').innerHTML = statusKeys.map((key, i) => {
+        const pct = totalAll ? Math.round((statusData[i] / totalAll) * 1000) / 10 : 0;
+        return `
+          <button type="button" data-legend-status="${key}" class="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] text-xs cursor-pointer transition-colors">
+            <span class="w-2 h-2 rounded-full" style="background:${statusColors[i]}"></span>
+            <span class="text-slate-300 flex-1 text-left">${statusLabels[i]}</span>
+            <span class="tnum text-slate-200">${formatInt(statusData[i])}</span>
+            <span class="tnum text-slate-500 w-12 text-right">${pct}%</span>
+          </button>`;
+      }).join('');
+
+      // (c) Aging buckets
+      const ag = state.aging;
+      const agingKeys = ['a', 'b', 'c'];
+      if (ag.na.count > 0) agingKeys.push('na');
+      const agingColors = { a: COLORS.cyan, b: COLORS.amber, c: COLORS.coral, na: COLORS.slate };
+      const hasPending = agingKeys.some(key => ag[key].count > 0);
+      $('agingEmptyNote').classList.toggle('hidden', hasPending);
+      $('chartAging').classList.toggle('opacity-20', !hasPending);
+
+      state.charts.aging = new Chart($('chartAging'), {
+        type: 'bar',
+        data: {
+          labels: agingKeys.map(key => AGING_LABELS[key]),
+          datasets: [{
+            label: 'จำนวนกล่องค้างรับ',
+            data: agingKeys.map(key => ag[key].count),
+            backgroundColor: (ctx) => vGrad(agingColors[agingKeys[ctx.dataIndex]] || COLORS.slate, 0.95, 0.3)(ctx),
+            borderRadius: 8, borderSkipped: false, maxBarThickness: 56
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => `ค้างรับ ${items[0].label}`,
+                label: (c) => ` ${formatInt(c.parsed.y)} กล่อง · ${formatCurrency(ag[agingKeys[c.dataIndex]].amount)}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#9AA4B5' } },
+            y: { beginAtZero: true, border: { display: false }, ticks: { precision: 0, color: '#7C8799', maxTicksLimit: 5 } }
+          },
+          onHover: pointerHover,
+          onClick: (evt, els) => { if (els.length) goToRecon({ status: 'pending', aging: agingKeys[els[0].index] }); }
+        }
+      });
+    }
+
+    // ==========================================================================
+    // Tabs
+    // ==========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== tab));
+      document.querySelectorAll('[data-tab]').forEach(b => b.dataset.active = String(b.dataset.tab === tab));
+      $('pageTitle').textContent = TAB_META[tab][0];
+      $('pageSubtitle').textContent = TAB_META[tab][1];
+
+      if (tab === 'dashboard') requestAnimationFrame(renderCharts);
+      if (tab === 'recon') applyFiltersSortAndRender();
+      refreshIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==========================================================================
+    // Export to Excel
+    // ==========================================================================
+    function getStatusTextThai(status, isNonCod) {
+      if (isNonCod) return 'Non-COD (ยอด 0 บาท)';
+      switch (status) {
+        case 'matched': return 'เงินเข้าแล้ว';
+        case 'pending': return 'ยังไม่เข้า / ค้างรับ';
+        case 'returned': return 'ตีกลับ (หักออกแล้ว)';
+        case 'mismatch': return 'ยอดไม่ตรง';
+        case 'extra': return 'ไม่พบในไฟล์ส่ง';
+        default: return status;
+      }
+    }
+
+    function exportExcelReport(onlyPending = false) {
+      const detailSource = onlyPending ? state.allItems.filter(it => it.status === 'pending') : state.allItems;
+      if (detailSource.length === 0) {
+        showToast(onlyPending ? 'ไม่มีรายการค้างรับสำหรับส่งออก' : 'ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+        return;
+      }
+
+      try {
+        const wb = XLSX.utils.book_new();
+
+        const dailyRows = state.dailySummary.map(d => {
+          const tot = d.totalBoxes + d.extraBoxes;
+          const pct = tot > 0 ? Math.round(((d.matchedBoxes + d.extraBoxes) / tot) * 1000) / 10 : 0;
+          return {
+            'วันที่ส่ง (Pickup Date)': formatDisplayDate(d.dateKey),
+            'ส่งทั้งหมด (กล่อง)': tot,
+            'เข้าแล้ว (กล่อง)': d.matchedBoxes + d.extraBoxes,
+            'ยังไม่เข้า (กล่อง)': d.pendingBoxes,
+            'ตีกลับ (กล่อง)': d.returnedBoxes,
+            'ยอดไม่ตรง (กล่อง)': d.mismatchBoxes,
+            '% เงินเข้าแล้ว': `${pct}%`,
+            'ยอด COD ส่ง (บาท)': d.expectedCod,
+            'ยอดเงินเข้าแล้ว (บาท)': d.receivedCod,
+            'ยอดค้างรับ (บาท)': d.pendingCod
+          };
+        });
+        const wsDaily = XLSX.utils.json_to_sheet(dailyRows.length > 0 ? dailyRows : [{ 'หมายเหตุ': 'ไม่มีข้อมูลรายวัน' }]);
+        wsDaily['!cols'] = [{ wch: 20 }, { wch: 16 }, { wch: 15 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(wb, wsDaily, 'สรุปรายวัน');
+
+        const detailRows = detailSource.map((it, idx) => ({
+          'ลำดับ': idx + 1,
+          'สถานะ': getStatusTextThai(it.status, it.isNonCod),
+          'เลขพัสดุ': it.tracking,
+          'วันที่ส่ง (Pickup Date)': formatDisplayDate(it.pickupDate),
+          'ชื่อผู้รับ': it.consignee,
+          'เบอร์โทร': it.phone || '-',
+          'ยอดส่ง COD (บาท)': it.status === 'extra' ? 0 : it.expectedCod,
+          'ยอดเงินเข้า COD (บาท)': it.actualCod,
+          'ส่วนต่าง (บาท)': it.diff,
+          'วันที่เซ็นรับ (Destination DATE)': formatDisplayDate(it.destDate),
+          'ค้างรับ (วัน)': it.status === 'pending' && it.pendingDays !== null ? it.pendingDays : '-',
+          'เลขพัสดุขาตีกลับ': it.returnTracking || '-',
+          'ลิงก์ร้องเรียน': it.claimUrl || '-',
+          'ไฟล์อ้างอิง': it.refFiles
+        }));
+        const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+        wsDetail['!cols'] = [{ wch: 8 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 24 }, { wch: 15 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 22 }, { wch: 14 }, { wch: 40 }];
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'รายละเอียด');
+
+        const today = new Date().toISOString().slice(0, 10);
+        const fileName = onlyPending ? `Flash_COD_ค้างรับ_${today}.xlsx` : `Flash_COD_Matching_ทั้งหมด_${today}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        showToast(`ส่งออกไฟล์ ${fileName} (2 ชีท) สำเร็จ`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('เกิดข้อผิดพลาดในการสร้างไฟล์ Excel', 'error');
+      }
+    }
+
+    // ==========================================================================
+    // Demo Data
+    // ==========================================================================
+    async function loadDemoData() {
+      const dk = (off) => {
+        const d = new Date(); d.setDate(d.getDate() - off);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const compact = (s) => s.replace(/-/g, '');
+      const H = ['Pickup Date', 'Order no', 'Tracking number', 'Consignee', 'Phone number', 'Address', 'COD Amount(THB)', 'COD fee', 'Freight', 'Total charge(THB)'];
+
+      const dA = dk(9), dB = dk(5), dC = dk(2);
+
+      const pickA = [H,
+        [dA, 'ORD-8801', 'TH0145698201A', 'คุณสมชาย ใจดี', '081-***-4521', 'กรุงเทพฯ', 590, 17.7, 35, 52.7],
+        [dA, 'ORD-8802', 'TH0145698202B', 'คุณวิภาดา รักเรียน', '089-***-1180', 'นนทบุรี', 1250, 37.5, 45, 82.5],
+        [dA, 'ORD-8803', 'TH0145698203C', 'คุณกิตติพงษ์ สุขสันต์', '062-***-7734', 'เชียงใหม่', 450, 13.5, 45, 58.5],
+        [dA, 'ORD-8804', 'TH0145698204D', 'คุณนฤมล แสงทอง', '095-***-2290', 'ขอนแก่น', 890, 26.7, 45, 71.7],
+        [dA, 'ORD-8805', 'TH0145698205E', 'คุณประยุทธ์ มั่นคง', '084-***-6612', 'ชลบุรี', 0, 0, 35, 35],
+        [dA, 'ORD-8806', 'TH0145698206F', 'คุณอรอุมา ศรีสุข', '086-***-3307', 'สงขลา', 1390, 41.7, 45, 86.7],
+        ['Total', '', '', '', '', '', 4570, 137.1, 250, 387.1]
+      ];
+      const pickB = [H,
+        [dB, 'ORD-8901', 'TH0145699301F', 'คุณศิริพร ชัยชนะ', '081-***-9902', 'นครราชสีมา', 690, 20.7, 45, 65.7],
+        [dB, 'ORD-8902', 'TH0145699302G', 'คุณธนากร พงศ์ไพบูลย์', '092-***-4410', 'ภูเก็ต', 1500, 45, 55, 100],
+        [dB, 'ORD-8903', 'TH0145699303H', 'คุณปนัดดา ลิ้มสกุล', '063-***-5528', 'สมุทรปราการ', 750, 22.5, 35, 57.5],
+        [dB, 'ORD-8904', 'TH0145699304I', 'คุณอนุชา เก่งกาจ', '087-***-1146', 'อุดรธานี', 990, 29.7, 45, 74.7],
+        [dB, 'ORD-8905', 'TH0145699305J', 'คุณสุภาพร ดวงดี', '098-***-8873', 'ระยอง', 1180, 35.4, 45, 80.4],
+        [dB, 'ORD-8802', 'TH0145698202B', 'คุณวิภาดา รักเรียน', '089-***-1180', 'นนทบุรี', 1250, 37.5, 45, 82.5],
+        ['Total', '', '', '', '', '', 6360, 190.8, 270, 460.8]
+      ];
+      const pickC = [H,
+        [dC, 'ORD-9001', 'TH0145700401K', 'คุณณัฐวุฒิ ทองดี', '080-***-2215', 'พิษณุโลก', 650, 19.5, 45, 64.5],
+        [dC, 'ORD-9002', 'TH0145700402L', 'คุณพรทิพย์ วงศ์ใหญ่', '091-***-6630', 'กรุงเทพฯ', 1290, 38.7, 35, 73.7],
+        [dC, 'ORD-9003', 'TH0145700403M', 'คุณจิราพร สายสุวรรณ', '064-***-0921', 'ปทุมธานี', 380, 11.4, 35, 46.4],
+        [dC, 'ORD-9004', 'TH0145700404N', 'คุณวรเชษฐ์ บุญมา', '085-***-7458', 'สุราษฎร์ธานี', 2150, 64.5, 55, 119.5],
+        [dC, 'ORD-9005', 'TH0145700405P', 'คุณกมลชนก แก้วมณี', '099-***-3364', 'นครปฐม', 870, 26.1, 45, 71.1],
+        ['Total', '', '', '', '', '', 5340, 160.2, 215, 375.2]
+      ];
+
+      const DH = ['No.', 'Order no.', 'Tracking no.', 'Sub Account ID', 'Recipient Name', 'Picked up DATE', 'Destination DATE', 'COD Amount', 'Remark'];
+      const cover = (no, date, due, total) => [
+        ['Flash Express COD Remittance Report'],
+        ['No.', no], ['Date', date], ['Due date Transfer', due], ['Total COD Amount', total]
+      ];
+
+      const c1Date = dk(7), c2Date = dk(3), c3Date = dk(1);
+      const cod1Detail = [DH,
+        [1, 'ORD-8801', 'TH0145698201A', 'SUB01', 'คุณสมชาย ใจดี', dA, dk(8), 590, ''],
+        [2, 'ORD-8802', 'TH0145698202B', 'SUB01', 'คุณวิภาดา รักเรียน', dA, dk(8), 1250, ''],
+        [3, 'ORD-8803', 'TH0145698203C', 'SUB01', 'คุณกิตติพงษ์ สุขสันต์', dA, dk(7), 400, 'เก็บขาด 50 บาท'],
+        [4, 'ORD-8712', 'TH0145697111Z', 'SUB01', 'คุณพิมพ์ชนก มีสุข', dk(12), dk(8), 1040, '']
+      ];
+      const cod2Detail = [DH,
+        [1, 'ORD-8806', 'TH0145698206F', 'SUB01', 'คุณอรอุมา ศรีสุข', dA, dk(5), 1390, ''],
+        [2, 'ORD-8901', 'TH0145699301F', 'SUB01', 'คุณศิริพร ชัยชนะ', dB, dk(4), 690, ''],
+        [3, 'ORD-8902', 'TH0145699302G', 'SUB01', 'คุณธนากร พงศ์ไพบูลย์', dB, dk(4), 1000, 'โอนรอบ 1'],
+        [4, 'ORD-8902', 'TH0145699302G', 'SUB01', 'คุณธนากร พงศ์ไพบูลย์', dB, dk(4), 500, 'โอนรอบ 2'],
+        [5, 'ORD-8904', 'TH0145699304I', 'SUB01', 'คุณอนุชา เก่งกาจ', dB, dk(4), 1040, 'เก็บเกิน 50 บาท']
+      ];
+      const cod3Detail = [DH,
+        [1, 'ORD-9001', 'TH0145700401K', 'SUB01', 'คุณณัฐวุฒิ ทองดี', dC, dk(1), 650, '']
+      ];
+
+      const makeWb = (sheets) => {
+        const wb = XLSX.utils.book_new();
+        sheets.forEach(({ name: sName, aoa }) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sName));
+        return wb;
+      };
+
+      state.pickupFiles = [
+        parsePickupWorkbook(makeWb([{ name: 'sheet', aoa: pickA }]), `Pickuplist-${dA}.xlsx`),
+        parsePickupWorkbook(makeWb([{ name: 'sheet', aoa: pickB }]), `Pickuplist-${dB}.xlsx`),
+        parsePickupWorkbook(makeWb([{ name: 'sheet', aoa: pickC }]), `Pickuplist-${dC}.xlsx`)
+      ];
+      state.codFiles = [
+        parseCodWorkbook(makeWb([{ name: 'COD Remittance', aoa: cover(`CBE8657-${compact(c1Date)}`, c1Date, dk(6), 3280) }, { name: 'COD Detail', aoa: cod1Detail }]), `${compact(c1Date)}_${compact(c1Date)}_CBE8657_CODRemittance.xlsx`),
+        parseCodWorkbook(makeWb([{ name: 'COD Remittance', aoa: cover(`CBE8658-${compact(c2Date)}`, c2Date, dk(2), 4620) }, { name: 'COD Detail', aoa: cod2Detail }]), `${compact(c2Date)}_${compact(c2Date)}_CBE8658_CODRemittance.xlsx`),
+        parseCodWorkbook(makeWb([{ name: 'COD Remittance', aoa: cover(`CBE8659-${compact(c3Date)}`, c3Date, dk(0), 650) }, { name: 'COD Detail', aoa: cod3Detail }]), `${compact(c3Date)}_${compact(c3Date)}_CBE8659_CODRemittance.xlsx`)
+      ];
+      const retDemo = [
+        ['เบอร์โทร', 'แพลตฟอร์ม', 'เลขพัสดุขาไป', 'เลขพัสดุขาตีกลับ', 'เวลาเซ็นรับ', 'ลิงก์ร้องเรียน'],
+        ['0640746034', 'Flash', 'TH0145698204D', 'TH27129D70SV9A', `${dk(2)} 13:23`, 'https://fle.pub/demo1'],
+        ['0640746034', 'Flash', 'TH0145699303H', 'TH27129D4W6K7A', `${dk(1)} 15:10`, 'https://fle.pub/demo2']
+      ];
+      state.returnFiles = [
+        parseReturnWorkbook(makeWb([{ name: 'sheet', aoa: retDemo }]), `Return_List_${dk(0)}.xlsx`)
+      ];
+
+      state.activeDate = null;
+      state.agingFilter = null;
+      state.activeStatus = 'all';
+      state.searchQuery = '';
+      $('searchInput').value = '';
+      $('btnClearSearch').classList.add('hidden');
+      updateStatusTabUI('all');
+
+      reconcileAll();
+      await saveToStorage();
+      showToast('โหลดข้อมูลตัวอย่าง Flash Express (6 ไฟล์) เรียบร้อยแล้ว', 'success');
+      switchTab('dashboard');
+    }
+
+    // ==========================================================================
+    // Config Panel
+    // ==========================================================================
+    const CFG_MAP = {
+      pickTracking: 'cfgPickTracking', pickCod: 'cfgPickCod', pickDate: 'cfgPickDate',
+      pickConsignee: 'cfgPickConsignee', pickPhone: 'cfgPickPhone', pickCharge: 'cfgPickCharge',
+      codSheet: 'cfgCodSheet', codTracking: 'cfgCodTracking', codAmount: 'cfgCodAmount',
+      codRecipient: 'cfgCodRecipient', codPickupDate: 'cfgCodPickupDate', codDestDate: 'cfgCodDestDate',
+      retOutbound: 'cfgRetOutbound', retReturnTrack: 'cfgRetReturnTrack', retSignDate: 'cfgRetSignDate', retClaimUrl: 'cfgRetClaimUrl'
+    };
+    function syncConfigToInputs() {
+      Object.entries(CFG_MAP).forEach(([key, id]) => { if ($(id)) $(id).value = state.config[key]; });
+    }
+    function readConfigFromInputs() {
+      const cfg = {};
+      Object.entries(CFG_MAP).forEach(([key, id]) => { cfg[key] = $(id).value.trim() || DEFAULT_CONFIG[key]; });
+      state.config = cfg;
+    }
+
+    // ==========================================================================
+    // Dropzones
+    // ==========================================================================
+    function setupDropzone(dropzoneEl, inputEl, side) {
+      dropzoneEl.addEventListener('click', () => inputEl.click());
+      inputEl.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          stageFiles(e.target.files, side);
+          e.target.value = '';
+        }
+      });
+      ['dragenter', 'dragover'].forEach(evt => dropzoneEl.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation(); dropzoneEl.classList.add('is-drag');
+      }));
+      ['dragleave', 'drop'].forEach(evt => dropzoneEl.addEventListener(evt, (e) => {
+        e.preventDefault(); e.stopPropagation(); dropzoneEl.classList.remove('is-drag');
+      }));
+      dropzoneEl.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) stageFiles(e.dataTransfer.files, side);
+      });
+    }
+
+    // ==========================================================================
+    // Init & Events
+    // ==========================================================================
+    async function resetAll() {
+      state.pickupFiles = [];
+      state.codFiles = [];
+      state.returnFiles = [];
+      state.activeDate = null;
+      state.agingFilter = null;
+      state.activeStatus = 'all';
+      state.searchQuery = '';
+      $('searchInput').value = '';
+      $('btnClearSearch').classList.add('hidden');
+      updateStatusTabUI('all');
+      destroyCharts();
+      state.dismissedDriveIds = [];
+      state.lastSyncAt = '';
+      if (state.syncUrl) {
+        await saveToStorage();
+      } else {
+        await clearStorage();
+      }
+      reconcileAll();
+      updateSyncUI();
+      switchTab('upload');
+      showToast('ล้างข้อมูลไฟล์ทั้งหมดเรียบร้อยแล้ว', 'info');
+    }
+
+    async function initApp() {
+      setupChartDefaults();
+      syncConfigToInputs();
+      updateStatusTabUI('all');
+      document.querySelectorAll('[data-chartmode]').forEach(b => b.dataset.active = String(b.dataset.chartmode === state.dailyChartMode));
+
+      // Navigation (Bottom Bar)
+      document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+      // Global delegated clicks
+      document.addEventListener('click', (e) => {
+        const goto = e.target.closest('[data-goto]');
+        if (goto) { switchTab(goto.dataset.goto); return; }
+
+        if (e.target.closest('[data-action="demo"]')) { loadDemoData(); return; }
+
+        const rm = e.target.closest('[data-remove-id]');
+        if (rm) { removeFile(rm.dataset.removeSide, rm.dataset.removeId); return; }
+
+        const rmStg = e.target.closest('[data-remove-staged]');
+        if (rmStg) { removeStagedFile(rmStg.dataset.removeStaged, rmStg.dataset.stagedId); return; }
+
+        const cp = e.target.closest('[data-copy]');
+        if (cp) { copyToClipboard(cp.dataset.copy); return; }
+
+        const clr = e.target.closest('[data-clear]');
+        if (clr) {
+          if (clr.dataset.clear === 'date') state.activeDate = null;
+          if (clr.dataset.clear === 'aging') state.agingFilter = null;
+          state.currentPage = 1;
+          renderFilterChips(); updateTabCounts(); applyFiltersSortAndRender(); refreshIcons();
+          return;
+        }
+
+        const lg = e.target.closest('[data-legend-status]');
+        if (lg) { goToRecon({ status: lg.dataset.legendStatus }); return; }
+
+        const pt = e.target.closest('[data-pending-track]');
+        if (pt) { goToRecon({ status: 'pending', search: pt.dataset.pendingTrack }); return; }
+
+        const mode = e.target.closest('[data-chartmode]');
+        if (mode) { state.dailyChartMode = mode.dataset.chartmode; renderCharts(); return; }
+      });
+
+      // Daily table row click
+      $('dailyTableBody').addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-date]');
+        if (tr) goToRecon({ date: tr.dataset.date });
+      });
+
+      // Dropzones
+      setupDropzone($('dropzonePickup'), $('inputPickup'), 'pickup');
+      setupDropzone($('dropzoneCod'), $('inputCod'), 'cod');
+      setupDropzone($('dropzoneReturn'), $('inputReturn'), 'return');
+
+      $('btnClearPickup').addEventListener('click', async () => {
+        state.pickupFiles.forEach(f => { if (f.driveId && !state.dismissedDriveIds.includes(f.driveId)) state.dismissedDriveIds.push(f.driveId); });
+        state.pickupFiles = []; reconcileAll(); updateSyncUI(); await saveToStorage();
+        showToast('ล้างไฟล์ยอดส่งทั้งหมดแล้ว', 'info');
+      });
+      $('btnClearCod').addEventListener('click', async () => {
+        state.codFiles.forEach(f => { if (f.driveId && !state.dismissedDriveIds.includes(f.driveId)) state.dismissedDriveIds.push(f.driveId); });
+        state.codFiles = []; reconcileAll(); updateSyncUI(); await saveToStorage();
+        showToast('ล้างไฟล์รายงาน COD ทั้งหมดแล้ว', 'info');
+      });
+      $('btnClearReturn').addEventListener('click', async () => {
+        state.returnFiles.forEach(f => { if (f.driveId && !state.dismissedDriveIds.includes(f.driveId)) state.dismissedDriveIds.push(f.driveId); });
+        state.returnFiles = []; reconcileAll(); updateSyncUI(); await saveToStorage();
+        showToast('ล้างไฟล์พัสดุตีกลับทั้งหมดแล้ว', 'info');
+      });
+      $('btnResetAll').addEventListener('click', resetAll);
+      $('btnLoadDemo').addEventListener('click', loadDemoData);
+      $('btnConfirmUpload').addEventListener('click', confirmStagedUpload);
+      $('btnClearStaged').addEventListener('click', clearStagedFiles);
+      $('btnBackupDb').addEventListener('click', exportDatabaseBackup);
+      $('btnRestoreDb').addEventListener('click', () => $('inputRestoreDb').click());
+      $('inputRestoreDb').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importDatabaseBackup(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      $('btnSeeAllPending').addEventListener('click', () => goToRecon({ status: 'pending' }));
+
+      $('toggleNonCod').addEventListener('change', async (e) => {
+        state.includeNonCod = e.target.checked; reconcileAll(); await saveToStorage();
+      });
+
+      // Config
+      $('btnToggleConfig').addEventListener('click', () => {
+        const hidden = $('configPanel').classList.toggle('hidden');
+        $('configChevron').classList.toggle('rotate-180', !hidden);
+      });
+      $('btnResetConfig').addEventListener('click', async () => {
+        state.config = { ...DEFAULT_CONFIG };
+        syncConfigToInputs(); reconcileAll(); await saveToStorage();
+        showToast('คืนค่าชื่อคอลัมน์เป็นมาตรฐาน Flash Express แล้ว', 'info');
+      });
+      $('btnApplyConfig').addEventListener('click', async () => {
+        readConfigFromInputs(); reconcileAll(); await saveToStorage();
+        showToast('บันทึกการตั้งค่าและประมวลผลใหม่เรียบร้อย', 'success');
+      });
+
+      // Status tabs
+      $('statusFilterTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.status-tab');
+        if (!btn) return;
+        state.activeStatus = btn.dataset.status;
+        state.currentPage = 1;
+        updateStatusTabUI(state.activeStatus);
+        applyFiltersSortAndRender();
+      });
+
+      // Search
+      $('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        state.currentPage = 1;
+        $('btnClearSearch').classList.toggle('hidden', !state.searchQuery);
+        applyFiltersSortAndRender();
+      });
+      $('btnClearSearch').addEventListener('click', () => {
+        state.searchQuery = '';
+        $('searchInput').value = '';
+        $('btnClearSearch').classList.add('hidden');
+        state.currentPage = 1;
+        applyFiltersSortAndRender();
+      });
+
+      // Pagination
+      $('pageSizeSelect').addEventListener('change', (e) => {
+        state.pageSize = parseInt(e.target.value, 10) || 50;
+        state.currentPage = 1;
+        renderDetailTablePage();
+      });
+      $('btnPrevPage').addEventListener('click', () => { if (state.currentPage > 1) { state.currentPage--; renderDetailTablePage(); } });
+      $('btnNextPage').addEventListener('click', () => {
+        const totalPages = Math.ceil(state.filteredItems.length / state.pageSize);
+        if (state.currentPage < totalPages) { state.currentPage++; renderDetailTablePage(); }
+      });
+
+      // Sorting
+      document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+        const field = th.dataset.sort;
+        if (state.sortField === field) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        else { state.sortField = field; state.sortDir = 'desc'; }
+        applyFiltersSortAndRender();
+      }));
+
+      // Export
+      $('btnExportAll').addEventListener('click', () => exportExcelReport(false));
+      $('btnExportPending').addEventListener('click', () => exportExcelReport(true));
+
+      // Keyboard shortcuts: 1–4 switch tabs, "/" focus search
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+        const map = { '1': 'upload', '2': 'dashboard', '3': 'daily', '4': 'recon' };
+        if (map[e.key]) { switchTab(map[e.key]); return; }
+        if (e.key === '/') {
+          e.preventDefault();
+          if (state.activeTab !== 'recon') switchTab('recon');
+          setTimeout(() => $('searchInput').focus(), 50);
+        }
+      });
+
+      // Sync events
+      $('btnSaveSyncUrl').addEventListener('click', async () => {
+        const val = ($('inputSyncUrl').value || '').trim();
+        state.syncUrl = val;
+        await saveToStorage();
+        updateSyncUI();
+        if (val) {
+          showToast('บันทึกลิงก์เรียบร้อย กำลังทดสอบดึงข้อมูล...', 'info');
+          syncFromGoogleDrive(true, false);
+        } else {
+          showToast('ยกเลิกการเชื่อมต่อลิงก์ซิงก์แล้ว', 'info');
+        }
+      });
+      $('btnSyncNow').addEventListener('click', () => syncFromGoogleDrive(true, false));
+      $('btnTopSync').addEventListener('click', () => syncFromGoogleDrive(true, false));
+      $('toggleAutoSync').addEventListener('change', async (e) => {
+        state.autoSync = e.target.checked;
+        await saveToStorage();
+        showToast(state.autoSync ? 'เปิดซิงก์อัตโนมัติแล้ว' : 'ปิดซิงก์อัตโนมัติแล้ว', 'info');
+      });
+      $('btnResetDismissed').addEventListener('click', async () => {
+        state.dismissedDriveIds = [];
+        await saveToStorage();
+        updateSyncUI();
+        syncFromGoogleDrive(false, false);
+      });
+
+      // โหลดข้อมูลที่บันทึกไว้ในเครื่องก่อน ถ้ามีให้ไปหน้าแดชบอร์ดทันที
+      const hasSaved = await loadFromStorage();
+      if ($('inputSyncUrl')) $('inputSyncUrl').value = state.syncUrl;
+      if ($('toggleAutoSync')) $('toggleAutoSync').checked = state.autoSync;
+      reconcileAll();
+      updateSyncUI();
+      switchTab(hasSaved ? 'dashboard' : 'upload');
+
+      // ซิงก์อัตโนมัติเมื่อเปิดหน้าเว็บ + เช็กซ้ำทุก 5 นาที
+      if (state.syncUrl && state.autoSync) {
+        setTimeout(() => syncFromGoogleDrive(true, true), 800);
+      }
+      setInterval(() => {
+        if (state.syncUrl && state.autoSync && !document.hidden) {
+          syncFromGoogleDrive(true, true);
+        }
+      }, 5 * 60 * 1000);
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
